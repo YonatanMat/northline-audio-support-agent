@@ -7,6 +7,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from app import Desk
 import store
@@ -110,15 +111,34 @@ class DeskTests(unittest.TestCase):
         self.assertNotIn("guide",answer)
         self.assertFalse(self.send("/api/state")[1]["tickets"])
 
-    def test_live_mode_is_session_scoped(self):
+    @patch("knowledge.post")
+    def test_live_mode_is_session_scoped(self, post):
+        post.side_effect = [{"status":"completed"}, {"status":"completed","output":[
+            {"type":"message","content":[{"type":"output_text","text":"Hello from live support."}]}]}]
         self.send("/api/state")
         original = self.cookie
         self.assertEqual(self.send("/api/mode",{"mode":"live","key":"test-only"})[0],200)
         state = self.send("/api/state")[1]
         self.assertEqual(state["mode"],"OpenAI")
         self.assertNotIn("test-only",str(state))
+        self.assertEqual(self.send("/api/chat",{"question":"Hello"})[1]["answer"],"Hello from live support.")
+        self.assertEqual([c.args[0] for c in post.call_args_list],["responses","responses"])
+        self.assertEqual(post.call_args.args[2],"test-only")
         self.cookie = ""
         self.assertEqual(self.send("/api/state")[1]["mode"],"Offline demo")
         self.cookie = original
         self.assertEqual(self.send("/api/mode",{"mode":"offline"})[0],200)
         self.assertFalse(self.server.session_keys)
+
+    @patch("knowledge.urlopen")
+    def test_failed_connection_reports_cause_before_switching(self, open_url):
+        self.send("/api/state")
+        for code, message in [(401,"key was rejected"),(429,"insufficient quota")]:
+            body = io.BytesIO(b'{"error":{"code":"insufficient_quota","message":"sensitive text"}}')
+            open_url.side_effect = HTTPError("https://api.openai.com",code,"error",{},body)
+            status,data = self.send("/api/mode",{"mode":"live","key":"test-only"})
+            self.assertEqual(status,502)
+            self.assertIn(message,data["error"])
+            self.assertNotIn("sensitive text",data["error"])
+            self.assertFalse(self.server.session_keys)
+            self.assertEqual(self.send("/api/state")[1]["mode"],"Offline demo")

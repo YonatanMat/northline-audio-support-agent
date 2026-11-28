@@ -17,7 +17,8 @@
 <dialog id="mode-dialog" aria-labelledby="mode-title"><h2 id="mode-title">Chat mode</h2>
 <p>Offline chat uses the local handbook. Live chat uses OpenAI for open-ended questions and follow-ups. Your messages, recent conversation and relevant support records are sent to OpenAI and use your API quota.</p>
 <label for="api-key">OpenAI API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Use your key or configured environment key">
-<p>The server holds the key in memory for this conversation. Switching to offline clears the key you entered.</p>
+<p>Connecting sends a short test request. The server keeps the key in memory for this conversation.</p>
+<p id="mode-status" role="status" aria-live="polite"></p>
 <div class="choices"><button id="offline">Use offline chat</button><button id="live">Use live chat</button><button id="dismiss">Close</button></div></dialog>
 <dialog id="library" aria-labelledby="library-title"><h2 id="library-title">Support handbook</h2>
 <label for="library-search">Find a topic</label><input id="library-search" type="search" placeholder="Try charging, gifts or returns"><div id="articles"></div><button data-close="library">Close</button></dialog>

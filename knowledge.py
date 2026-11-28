@@ -62,7 +62,20 @@ def post(endpoint, payload, key):
         with urlopen(request, timeout=35) as response:
             return json.load(response)
     except HTTPError as exc:
-        raise RuntimeError(f"OpenAI returned HTTP {exc.code}. Check model access, key and quota.") from None
+        hints = {401:"The API key was rejected. Check the key and try again.",
+                 403:"This project lacks permission for the requested API operation.",
+                 404:"This model is unavailable for your API project. Check OPENAI_MODEL.",
+                 400:"The model rejected the request. Check that it supports the configured request options.",
+                 429:"The API rate limit was reached. Wait briefly and retry."}
+        hint = hints.get(exc.code,"Try again or check the OpenAI service status.")
+        if exc.code == 429:
+            try:
+                error = json.loads(exc.read(8192)).get("error",{})
+                if isinstance(error,dict) and error.get("code") == "insufficient_quota":
+                    hint = "Your API project has insufficient quota. Check API billing and available credits."
+            except (ValueError, AttributeError):
+                pass
+        raise RuntimeError(f"OpenAI HTTP {exc.code}. {hint}") from None
     except (URLError, TimeoutError):
         raise RuntimeError("OpenAI could not be reached. Retry the message.") from None
 

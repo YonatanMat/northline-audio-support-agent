@@ -4,6 +4,8 @@ The resolution agent is implemented. Start with README's corrected-product conve
 
 The learner asked to build the whole single-agent app first and go through it together afterward. Use the code and LEARNING.md for those sessions. Keep README.md, STATUS.md and this handoff in sync when behavior changes.
 
+The browser live-mode switch verifies a small Responses API request before storing the session key. tests/test_web.py exercises activation through the first model reply and failed activation.
+
 ## Resume
 
 1. Run the Windows setup or launch commands in README.md. Use the project's .venv Python, which was verified as Python 3.12.10. No pip installation is required.

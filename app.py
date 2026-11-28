@@ -99,7 +99,17 @@ class Desk(BaseHTTPRequestHandler):
                         key = data.get("key") or os.getenv("OPENAI_API_KEY")
                         if not isinstance(key,str) or not key.strip() or not key.strip().isascii() or not key.strip().isprintable():
                             raise ValueError("Enter your OpenAI API key.")
-                        self.server.session_keys[sid] = key.strip()
+                        key = key.strip()
+                        model = os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"
+                        probe = knowledge.post("responses", {
+                            "model":model, "input":"Reply with OK.", "store":False,
+                            "tools":agent.SCHEMAS, "parallel_tool_calls":False,
+                            "tool_choice":"none", "max_output_tokens":64,
+                        }, key)
+                        if probe.get("status") != "completed":
+                            raise RuntimeError("The chat model did not complete the connection check. Try again.")
+                        self.server.session_keys[sid] = key
+                        return self.respond(200,{"ok":True,"verified_model":model})
                     else:
                         raise ValueError("Unknown chat mode.")
                     return self.respond(200,{"ok":True})

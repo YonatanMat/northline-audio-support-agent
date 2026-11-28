@@ -95,14 +95,13 @@ async function refresh() {
   scroll.scrollTop = scroll.scrollHeight;
 }
 
-async function perform(action) {
+async function perform(action, pending = "Working…") {
   if (busy) return;
   busy = true;
   byId("send").disabled = true;
-  byId("status").textContent = "Working…";
+  byId("status").textContent = pending;
   try {
-    await action();
-    byId("status").textContent = "";
+    byId("status").textContent = (await action()) || "";
   } catch (err) {
     byId("status").textContent = err.message;
   } finally {
@@ -133,7 +132,7 @@ function submitQuestion(question) {
     await request("/api/chat",{question});
     if (input.value.trim() === question) input.value = "";
     await refresh();
-  });
+  }, byId("mode").textContent === "OpenAI" ? "Waiting for a live reply from OpenAI…" : "Working…");
 }
 document.querySelector("form").onsubmit = event => {
   event.preventDefault();
@@ -214,16 +213,40 @@ input.onkeydown = event => {
   }
 };
 const modeDialog = byId("mode-dialog");
-byId("settings").onclick = () => modeDialog.showModal();
+byId("settings").onclick = () => {
+  if (busy) return;
+  byId("mode-status").textContent = "";
+  modeDialog.showModal();
+  byId("api-key").focus();
+};
 byId("dismiss").onclick = () => modeDialog.close();
 modeDialog.onclose = () => { byId("api-key").value = ""; };
+modeDialog.oncancel = event => { if (busy) event.preventDefault(); };
+byId("api-key").onkeydown = event => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    byId("live").click();
+  }
+};
 for (const mode of ["live","offline"]) {
   byId(mode).onclick = () => {
     const key = byId("api-key").value;
-    modeDialog.close();
     perform(async () => {
-      await request("/api/mode", {mode, key:mode === "live" ? key : ""});
-      await refresh();
+      const controls = ["live","offline","dismiss","api-key"].map(byId);
+      controls.forEach(el => { el.disabled = true; });
+      byId("mode-status").textContent = mode === "live" ? "Checking the chat model with OpenAI…" : "Switching to offline chat…";
+      try {
+        const result = await request("/api/mode", {mode, key:mode === "live" ? key : ""});
+        if (mode === "live" && !result.verified_model) throw new Error("The older server is still running. Close its console and reopen the desktop shortcut.");
+        await refresh();
+        modeDialog.close();
+        input.focus();
+        return mode === "live" ? "Connected to " + result.verified_model + ". Send a message to start chatting." : "Offline chat is ready.";
+      } catch (err) {
+        byId("mode-status").textContent = err.message;
+      } finally {
+        controls.forEach(el => { el.disabled = false; });
+      }
     });
   };
 }

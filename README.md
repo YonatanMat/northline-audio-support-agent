@@ -41,6 +41,8 @@ Open **Guided troubleshooting**, choose **Music cutting out**, and try the first
 
 Open **My cases** to add a follow-up, mark the issue resolved or reopen it. Ask “Show the history for TK-0001” using your actual case number to read the timeline in chat. **Browse handbook** searches the full text of all 31 topics without an API key. For a quick comparison, search “gift” to find advice for choosing a present and policies for a gift recipient.
 
+After entering a key, press Enter or choose **Use live chat**. Wait for the connection check and send a question when the connected model name appears. If the check fails, the dialog shows the reason. After updating the app, close the running server console before reopening the shortcut.
+
 ## Demo walkthrough
 
 | Try this | What to inspect |
