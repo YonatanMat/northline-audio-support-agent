@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northline Audio · Support desk</title><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script></head>
+<body><header><div class="brand"><i class="wave" aria-hidden="true">▂▅█▆▃</i> Northline <b>Audio</b></div><div class="account"><span class="avatar">J</span> Jamie <small>Demo account</small></div></header>
+<main><aside><div class="side-title">Support desk</div><h2>Your orders</h2><div id="orders"></div>
+<h2>Quick questions</h2><button class="link" data-prompt="What is your warranty policy?">Warranty coverage <span>↗</span></button>
+<button class="link" data-prompt="Is Field Mini in stock?">Product availability <span>↗</span></button>
+<button class="link" data-prompt="What can I buy for $90?">Shop by budget <span>↗</span></button>
+<button class="link" data-prompt="People can't hear me on calls.">Troubleshoot a microphone <span>↗</span></button>
+<button class="link" data-prompt="Please open a human support ticket.">Contact a specialist <span>↗</span></button>
+</aside><section class="desk"><div class="bar"><strong>Support conversation</strong><button type="button" id="settings" class="mode-button" title="Change chat mode"><span id="mode">Connecting…</span> ▾</button></div>
+<div id="scroll"><div class="hero"><div><div class="eyebrow">NORTHLINE CUSTOMER CARE</div><h1>How can we help?</h1><p>Ask about your gear, track a delivery, or start a return.</p></div><div class="speaker" aria-hidden="true"><i></i><i></i></div></div>
+<div id="turns" aria-live="polite"></div><div id="refunds"></div></div>
+<form><label for="question">Message support</label><div class="input"><textarea id="question" maxlength="1600" rows="2" placeholder="Type your question…"></textarea><button id="send" type="submit" aria-label="Send message">↑</button></div><div class="foot"><span id="status" role="status"></span><small>Enter to send · Shift + Enter for a new line</small></div></form>
+</section></main>
+<dialog id="mode-dialog" aria-labelledby="mode-title"><h2 id="mode-title">Chat mode</h2>
+<p>Offline chat uses the local handbook. Live chat uses OpenAI for open-ended questions and follow-ups. Your messages, recent conversation and relevant support records are sent to OpenAI and use your API quota.</p>
+<label for="api-key">OpenAI API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Use your key or configured environment key">
+<p>The server holds the key in memory for this conversation. Switching to offline clears the key you entered.</p>
+<div class="choices"><button id="offline">Use offline chat</button><button id="live">Use live chat</button><button id="dismiss">Close</button></div></dialog>
+</body></html>

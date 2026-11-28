@@ -1,0 +1,82 @@
+# Northline Audio Support Desk
+
+A local portfolio app for a fictional audio shop. Ask about a policy, troubleshoot a product, check stock, track an order or prepare a refund. The browser shows the answer, supporting passages and the tool calls behind it. An explicit button submits an eligible refund request into the simulated order system.
+
+## Run on Windows
+
+On the configured Windows desktop, double-click **Northline Support Desk** to start the offline demo in your default browser. Double-click it again to reopen the running desk. To stop it, restore its minimized console and press Ctrl+C.
+
+Open PowerShell in this folder. On a fresh checkout with Python 3.12 installed, create the environment once with `python -m venv --without-pip .venv`. All runtime and test dependencies ship with Python. This checkout already has the environment.
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Open **http://127.0.0.1:8765**. Offline demo mode uses local rules and handbook search. It works without an API account and covers the example journeys below. Stop the server with Ctrl+C.
+
+To run the **model-driven agent**, start it with the following command. It reads an existing OPENAI_API_KEY or prompts for it privately. Requests use your API quota. The selected conversation context, tool outputs and handbook excerpts may be sent to OpenAI. Use fictional data.
+
+```powershell
+.\.venv\Scripts\python.exe app.py --live
+```
+
+The default chat model is gpt-4.1-mini. OPENAI_MODEL can select another Responses API model supporting these function schemas. Semantic retrieval uses text-embedding-3-small. On first search the app embeds each handbook section and caches the vectors in SQLite. Later queries embed the question and any changed sections. [Function calling](https://developers.openai.com/api/docs/guides/function-calling/) · [Embeddings](https://developers.openai.com/api/docs/guides/embeddings/)
+
+The browser also offers live mode from the **Offline demo** menu above the conversation. Choose **Use live chat** with your OpenAI API key or an existing server environment key. Switching back to offline clears an entered key from server memory.
+
+## Demo walkthrough
+
+| Try this | What to inspect |
+| --- | --- |
+| “I want a refund.” Then “NL-1042.” | The first reply asks for the missing order ID. The tool results then show the order, eligibility and prepared request. Click **Approve simulated submission** and reload to see the durable status. |
+| “What can I buy for $90?” | Compare matching models, including current availability. |
+| “People can't hear me on calls.” Then “I already tried that.” | Follow microphone troubleshooting into a specialist review. |
+| “Show my orders” or “Show my tickets.” | Inspect account orders or this conversation’s tickets. |
+| “Track NL-1043.” | This order is in transit. Asking for a refund before delivery exercises a different branch. |
+| “Is NL-1044 eligible for a refund?” | The order is older than 30 days. Look for the policy reference and an explanation. |
+| “What does the warranty cover?” | Expand the cited handbook section and inspect the search results. |
+| “Is Field Mini in stock?” | The availability tool reads inventory from SQLite. |
+| “Please open a human support ticket.” | The ticket tool returns a local reference. No external support service is connected. |
+
+Fresh fixtures set NL-1042's delivery to 14 days ago. Eligibility changes as time passes. To give a presentation with fresh fixtures without disturbing any existing conversation, start with a new database filename and port, e.g. `python app.py --database data/presentation-01.sqlite3 --port 8766`. The browser cookie resumes its conversation for 30 days when the same database and hostname are used. Each new browser profile plays the same fictional customer; this is a local single-customer demo.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[Browser] --> Web[Python HTTP handler]
+  Web --> Agent[Support turn]
+  Agent --> Planner[Model or offline demo]
+  Planner -->|tool request| Tools[Validated Python tools]
+  Tools --> DB[(SQLite)]
+  Tools --> KB[Handbook search]
+  KB --> DB
+  Tools -->|observed result| Planner
+  Planner -->|answer and evidence| UI
+  UI -->|approval click| Approval[Recheck owner and policy]
+  Approval --> DB
+```
+
+## Follow the implementation
+
+| File | Start here to understand |
+| --- | --- |
+| chat.py | The original Stage 1 terminal assistant and a single API request. |
+| knowledge/handbook.md and knowledge.py | Company facts, section-sized chunks, embedding storage, cosine similarity and the offline search baseline. |
+| agent.py and demo.py | Shared tools, live model execution and the offline conversational planner. |
+| store.py | Fictional customers, products, orders, refund eligibility, approval and durable history. |
+| app.py and web/ | The local HTTP boundary and browser UI. The server owns credentials and selects the customer from the session. |
+| evaluate.py and tests/ | Repeatable evaluation cases, behavioral tests, and API-contract tests. |
+| LEARNING.md | A guided reading order with small experiments. |
+| STATUS.md and HANDOFF.md | Verification results, current limitations and how to resume work. |
+
+## Verify
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe evaluate.py
+```
+
+The evaluation reports top-ranked document matches, tool selection and simple answer checks. For the same scenarios using the actual model, set OPENAI_API_KEY in your environment and run `python evaluate.py --live`. It creates an isolated in-memory database. Live scores can vary, and text-fragment checks can miss mistakes or reject valid paraphrases. Read actual tool traces alongside the scores.
+
+The server binds to loopback. The project uses synthetic data, a demo identity and simulated actions. The optional multi-agent extension is future work.

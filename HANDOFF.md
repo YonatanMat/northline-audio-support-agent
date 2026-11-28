@@ -1,0 +1,18 @@
+# Handoff
+
+The learner asked to build the whole single-agent app first and go through it together afterward. Use the code and LEARNING.md for those sessions. Keep README.md, STATUS.md and this handoff in sync when behavior changes.
+
+## Resume
+
+1. Run the Windows setup or launch commands in README.md. Use the project's .venv Python, which was verified as Python 3.12.10. No pip installation is required.
+2. Start with app.py for the finished browser app. chat.py is the preserved single-turn Stage 1 baseline.
+3. Read STATUS.md for the exact level of verification. A browser walkthrough and credentialed OpenAI run are the remaining checks. Never ask the learner to paste a key into chat.
+4. For a learning session, start with “I want a refund” followed by “NL-1042.” Use LEARNING.md to trace one turn from the UI to the tools and back.
+
+## Implementation boundaries
+
+- Python's standard HTTP server binds to loopback. The web UI uses the same origin. An opaque browser cookie selects the conversation, and the server assigns the seeded demo customer. Use a real identity system before considering additional customers or hosting.
+- The local database in data/ holds fictional records, turns, workflow state and cached embeddings. It is ignored by Git. Use a fresh database filename for a clean presentation. The --database flag preserves existing work.
+- agent.run_turn owns the bounded live loop. knowledge.search implements passage retrieval. store.eligibility and store.approve enforce the refund policy, including scope and date checks. Keep the handbook and deterministic policy aligned when editing the rule.
+- The desktop demo planner lives in demo.py. The handbook has 25 sections. The chat mode menu can enable live chat for one browser session; entered keys are held only in server memory.
+- The offline demo and mocked API tests are deterministic. Evaluate actual model decisions separately with evaluate.py --live. The optional multi-agent architecture has not been introduced.
