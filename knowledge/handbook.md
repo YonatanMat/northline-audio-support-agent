@@ -74,3 +74,21 @@ Pack the item and its included accessories securely. Keep proof of shipment. Wai
 
 ## WATER-01 | Water exposure
 Keep the product dry. Northline does not publish a water-resistance rating in this catalog. If the device gets wet, disconnect power and let it dry fully before trying to charge it. Contact support if it stops working.
+
+## SET-01 | First-time setup
+Charge your new audio device before pairing. Open Bluetooth settings on the phone or computer, select the device and choose it as the playback output. Play a familiar track at low volume to check both channels.
+
+## PC-01 | Switching between laptop and phone
+Disconnect the existing Bluetooth connection before pairing to the other device. Select the new output in the computer or phone's sound settings. For calls, also select the headset in the meeting app. The catalog does not guarantee simultaneous connections.
+
+## WIRE-01 | Wired listening
+Arc One supports a wired connection. Check that the source has a compatible audio output, seat the cable fully and select that output for playback. Try the cable on another source to isolate a loose connection.
+
+## GIFT-01 | Gift order support
+A gift recipient can ask about setup and troubleshooting. For a return or order lookup, the purchaser should contact support from the account that placed the order. Keep the recipient's personal information out of the conversation.
+
+## SPLIT-01 | Partially received orders
+Compare the items in the order confirmation with those inside the parcel. Check for a separate dispatch notice before reporting an item missing. A specialist can review an order number and the name of the missing product.
+
+## CASE-01 | Following up on a support case
+Open My cases to read the case summary and timeline. Add a note with new symptoms or checks you tried. Mark a resolved issue complete or reopen it if it returns. These case records stay in your local demo conversation.

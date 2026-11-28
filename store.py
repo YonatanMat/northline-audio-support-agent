@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS refunds(order_id TEXT PRIMARY KEY REFERENCES orders,
 CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY, session TEXT REFERENCES sessions,
     summary TEXT, UNIQUE(session, summary));
 CREATE TABLE IF NOT EXISTS vectors(model TEXT, digest TEXT, vector TEXT, PRIMARY KEY(model,digest));
+CREATE TABLE IF NOT EXISTS ticket_events(id INTEGER PRIMARY KEY, ticket INTEGER NOT NULL REFERENCES tickets,
+    kind TEXT NOT NULL, note TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS ticket_event_lookup ON ticket_events(ticket,id);
 """
 
 
@@ -55,6 +58,43 @@ def history(db, session, limit=40):
     rows = db.execute("SELECT question,result FROM turns WHERE session=? ORDER BY id DESC LIMIT ?",
                       (session, limit)).fetchall()
     return [{"question": r["question"], **json.loads(r["result"])} for r in reversed(rows)]
+
+
+def tickets(db, session):
+    cases = {}
+    for row in db.execute("SELECT id,summary FROM tickets WHERE session=? ORDER BY id DESC",(session,)):
+        cases[row["id"]] = {"id":f"TK-{row['id']:04d}", "summary":row["summary"],
+                            "status":"Open", "events":[]}
+    events = db.execute("""SELECT e.ticket,e.kind,e.note,e.created FROM ticket_events e
+        JOIN tickets t ON t.id=e.ticket WHERE t.session=? ORDER BY e.id""",(session,))
+    for event in events:
+        case = cases[event["ticket"]]
+        case["events"].append({k:event[k] for k in ("kind","note","created")})
+        if event["kind"] in ("Resolved","Reopened"):
+            case["status"] = "Resolved" if event["kind"] == "Resolved" else "Open"
+    return list(cases.values())
+
+
+def update_ticket(db, session, reference, action, note):
+    case = next((t for t in tickets(db,session) if t["id"] == reference),None)
+    if not case:
+        raise ValueError("Ticket unavailable in this conversation.")
+    if action == "note":
+        if not isinstance(note,str) or not 0 < len(note.strip()) <= 800:
+            raise ValueError("Enter a note of 1 to 800 characters.")
+        kind, note = "Note", note.strip()
+        if case["status"] == "Resolved":
+            raise ValueError("Reopen this ticket before adding a note.")
+        if case["events"] and case["events"][-1]["note"] == note and case["events"][-1]["kind"] == kind:
+            return
+    elif action in ("resolve","reopen"):
+        kind, note = ("Resolved","") if action == "resolve" else ("Reopened","")
+        if (action == "resolve") == (case["status"] == "Resolved"):
+            return
+    else:
+        raise ValueError("Unknown ticket action.")
+    db.execute("INSERT INTO ticket_events(ticket,kind,note) VALUES (?,?,?)",
+               (int(reference[3:]),kind,note))
 
 
 def order_details(db, session, order_id):

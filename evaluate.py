@@ -10,6 +10,11 @@ import store
 
 # Expected source for top-1 retrieval; these questions also test factual answers.
 DOCUMENT_CASES = [
+    ("How do I get started with first-time setup?", "SET-01", "pair"),
+    ("Can I switch between my laptop and phone?", "PC-01", "disconnect"),
+    ("Can I use an aux cable?", "WIRE-01", "cable"),
+    ("I received this as a gift. Who can look up the purchase?", "GIFT-01", "purchaser"),
+    ("Only one item arrived. Could there be a separate parcel?", "SPLIT-01", "dispatch"),
     ("How long is the return window?", "RET-01", "30"),
     ("Can you ship internationally?", "SHIP-01", "international"),
     ("What does the warranty cover?", "WAR-01", "defect"),

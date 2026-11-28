@@ -34,7 +34,7 @@ def handbook(query, call):
 
 def ticket(summary, call):
     result = call("create_support_ticket", summary=summary[:1600])
-    return f"Your support ticket {result['ticket_id']} is queued for simulated human review."
+    return f"Support ticket {result['ticket_id']} · {result['status']}. See My cases for its timeline."
 
 
 def shopping(q, names, call):
@@ -83,6 +83,19 @@ def reply(question, previous, call):
     prior_question = last.get("question","")
     oid = order_id(q)
     names = products(q)
+    if re.search(r"case timeline|ticket history|case history|my cases|tk-\d+",q):
+        cases = call("list_tickets")["tickets"]
+        ref = re.search(r"tk-\d+",q)
+        if ref:
+            cases = [case for case in cases if case["id"].lower() == ref[0]]
+        if not cases:
+            return "No matching case in this conversation. You can open a support ticket here."
+        lines = []
+        for case in cases:
+            lines.append(f"{case['id']} · {case['status']} · {case['summary']}")
+            for event in case["events"]:
+                lines.append(f"  {event['created']} UTC · {event['kind']} {event['note']}".rstrip())
+        return "\n".join(lines)
 
     if re.fullmatch(r"(?:hi|hey|hello|howdy|good (?:morning|evening|afternoon))(?: there)?|(?:hi[, ]+)?how are you",q):
         return "Hi! What can I help you with today? " + HELP

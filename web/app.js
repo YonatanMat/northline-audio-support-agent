@@ -50,6 +50,14 @@ async function refresh() {
   renderOrders(state.orders);
   byId("turns").replaceChildren();
   state.turns.forEach(renderTurn);
+  const latest = state.turns.at(-1);
+  byId("choices").replaceChildren();
+  for (const choice of latest?.choices || []) {
+    const button = node("button",choice);
+    button.onclick = () => submitQuestion(choice);
+    byId("choices").append(button);
+  }
+  renderCases(state.tickets);
   byId("refunds").replaceChildren();
   for (const refund of state.refunds) {
     const box = node("div","Refund request · " + refund.order_id + " · " + refund.status,"refund");
@@ -99,16 +107,86 @@ document.querySelectorAll("[data-prompt]").forEach(button => button.onclick = ()
   input.value = button.dataset.prompt;
   input.focus();
 });
-document.querySelector("form").onsubmit = event => {
-  event.preventDefault();
-  const question = input.value.trim();
+function submitQuestion(question) {
   if (!question) return;
   perform(async () => {
     await request("/api/chat",{question});
     if (input.value.trim() === question) input.value = "";
     await refresh();
   });
+}
+document.querySelector("form").onsubmit = event => {
+  event.preventDefault();
+  submitQuestion(input.value.trim());
 };
+byId("guide-start").onclick = () => submitQuestion("Start guided troubleshooting");
+
+let articles = [];
+function renderArticles() {
+  const terms = byId("library-search").value.toLowerCase().trim().split(/\s+/);
+  const list = byId("articles");
+  list.replaceChildren();
+  for (const article of articles) {
+    const text = [article.id,article.title,article.text].join(" ").toLowerCase();
+    if (terms.every(term => text.includes(term))) {
+      list.append(details(article.title + " · " + article.id,node("p",article.text)));
+    }
+  }
+  if (!list.childElementCount) list.append(node("p","No matching topics. Try a shorter search."));
+}
+byId("browse").onclick = () => perform(async () => {
+  articles = await request("/api/handbook");
+  renderArticles();
+  byId("library").showModal();
+});
+byId("library-search").oninput = renderArticles;
+byId("cases-open").onclick = () => {
+  byId("case-error").textContent = "";
+  byId("cases").showModal();
+};
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.onclick = () => byId(button.dataset.close).close();
+});
+
+function renderCases(cases) {
+  const list = byId("case-list");
+  list.replaceChildren();
+  if (!cases.length) list.append(node("p","No cases yet. Ask support to open a ticket or finish a troubleshooting guide."));
+  for (const item of cases) {
+    const box = node("section",undefined,"case");
+    box.append(node("strong",item.id + " · " + item.status),node("p",item.summary));
+    for (const event of item.events) {
+      box.append(node("p",event.created + " UTC · " + event.kind + (event.note ? " · " + event.note : ""),"event"));
+    }
+    const note = node("input");
+    note.maxLength = 800;
+    note.placeholder = "Add details or a check you tried";
+    note.setAttribute("aria-label","Note for " + item.id);
+    const actions = node("div",undefined,"desk-actions");
+    function action(label,kind) {
+      const button = node("button",label);
+      button.onclick = () => perform(async () => {
+        try {
+          byId("case-error").textContent = "";
+          await request("/api/ticket",{ticket_id:item.id,action:kind,note:note.value});
+          await refresh();
+        } catch (error) {
+          byId("case-error").textContent = error.message;
+        }
+      });
+      actions.append(button);
+    }
+    if (item.status === "Open") {
+      box.append(note);
+      action("Save note","note");
+      action("Mark resolved","resolve");
+    } else {
+      action("Reopen case","reopen");
+    }
+    box.append(actions);
+    list.append(box);
+  }
+}
 input.onkeydown = event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();

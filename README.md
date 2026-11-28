@@ -24,6 +24,12 @@ The default chat model is gpt-4.1-mini. OPENAI_MODEL can select another Response
 
 The browser also offers live mode from the **Offline demo** menu above the conversation. Choose **Use live chat** with your OpenAI API key or an existing server environment key. Switching back to offline clears an entered key from server memory.
 
+## Try a complete support case
+
+Open **Guided troubleshooting**, choose **Music cutting out**, and try the first check. Select **Still happening** to continue or **That fixed it** to finish. If all checks fail, select **Open a case with these checks**. The case carries the symptoms and completed checks into a local support ticket.
+
+Open **My cases** to add a follow-up, mark the issue resolved or reopen it. Ask “Show the history for TK-0001” using your actual case number to read the timeline in chat. **Browse handbook** searches the full text of all 31 topics without an API key. For a quick comparison, search “gift” to find advice for choosing a present and policies for a gift recipient.
+
 ## Demo walkthrough
 
 | Try this | What to inspect |

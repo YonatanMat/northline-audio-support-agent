@@ -13,3 +13,12 @@ dialog{max-width:min(430px,90vw);border:1px solid #bdcdb7;border-radius:14px;pad
 dialog h2{margin-top:0}dialog::backdrop{background:#16392f66}
 dialog input{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #aabaa6;border-radius:8px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}.choices button{padding:8px;border:1px solid #aabaa6;border-radius:7px;background:white}.choices #live{background:#204935;color:white}
+
+.desk-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.desk-actions button,dialog [data-close]{border:1px solid #b7c8b5;background:#f6f8f1;border-radius:8px;padding:7px 11px;font-size:14px}
+.desk-actions button:hover,dialog [data-close]:hover{background:#e4eedb}
+#library,#cases{width:min(560px,94vw);max-width:94vw;max-height:82dvh;overflow:auto}
+#articles .details{margin:12px 0}#articles p,.case p{overflow-wrap:anywhere}
+.case{padding:12px 0;border-top:1px solid #dce2d8}.event{font-size:13px;color:#465a4c}
+
+.desk-nav{margin:0;padding:8px 14px;border-bottom:1px solid #e2e7df}.desk-nav button{font-size:13px}

@@ -5,6 +5,7 @@ import re
 
 import knowledge
 import store
+import guides
 from demo import demo
 
 TOOLS = {
@@ -46,9 +47,7 @@ def execute(db, session, name, args, key):
             rows = db.execute("""SELECT o.id,o.product,o.status FROM orders o JOIN sessions s
                 ON s.customer=o.customer WHERE s.id=? ORDER BY o.id""",(session,))
             return {"orders":[dict(row) for row in rows]}
-        rows = db.execute("SELECT id,summary FROM tickets WHERE session=? ORDER BY id DESC",(session,))
-        return {"tickets":[{"id":f"TK-{r['id']:04d}", "summary":r["summary"],
-                            "status":"Queued for simulated human review."} for r in rows]}
+        return {"tickets":store.tickets(db, session)}
     if not isinstance(args, dict) or set(args) != {arg} or not isinstance(args[arg], str):
         return {"error":"Invalid tool arguments."}
     value = args[arg].strip()
@@ -67,7 +66,9 @@ def execute(db, session, name, args, key):
         return dict(row) if row else {"error":"Product unavailable in the catalog."}
     db.execute("INSERT OR IGNORE INTO tickets(session,summary) VALUES (?,?)",(session,value))
     ticket = db.execute("SELECT id FROM tickets WHERE session=? AND summary=?",(session,value)).fetchone()
-    return {"ticket_id": f"TK-{ticket[0]:04d}", "status":"Queued for simulated human review."}
+    reference = f"TK-{ticket[0]:04d}"
+    case = next(case for case in store.tickets(db,session) if case["id"] == reference)
+    return {"ticket_id":reference, "status":case["status"]}
 
 
 def run_turn(db, session, question, key=None):
@@ -83,7 +84,12 @@ def run_turn(db, session, question, key=None):
             sources.update({d["id"]:d for d in knowledge.chunks() if d["id"] == result["source"]})
         return result
 
-    if not key:
+    guide = guides.respond(question, previous, call)
+    if guide:
+        answer = guide["answer"]
+        if guide.get("source"):
+            sources.update({d["id"]:d for d in knowledge.chunks() if d["id"] == guide["source"]})
+    elif not key:
         answer = demo(question,previous,call)
     else:
         messages = []
@@ -124,5 +130,9 @@ def run_turn(db, session, question, key=None):
         if set(re.findall(r"\[([A-Z]+-\d+)\]",answer)) - sources.keys():
             answer = "I couldn't verify the cited source. Please ask for a handbook lookup or human review."
     result = {"answer":answer,"sources":list(sources.values()),"trace":trace}
+    if guide:
+        result.update(guide)
+    elif sources and next(iter(sources)) in {source for source,_,_ in guides.GUIDES.values()}:
+        result["choices"] = ["Guide me step by step"]
     db.execute("INSERT INTO turns(session,question,result) VALUES (?,?,?)",(session,question,json.dumps(result)))
     return result

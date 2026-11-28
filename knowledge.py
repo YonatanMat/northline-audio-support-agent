@@ -21,6 +21,12 @@ STOP = set(("what is the a an i my you your are do does for it to how can on of 
 # Customer wording often differs from the handbook headings. Each pattern points
 # to a source, so an offline answer and the expanded citation always agree.
 TOPICS = {
+    "SET-01": r"first.time|initial setup|set ?up my new|unbox",
+    "PC-01": r"switch.*(?:phone|laptop|computer)|two devices|multipoint|simultaneous connections",
+    "WIRE-01": r"wired (?:connection|listening)|aux (?:cable|port)|headphone jack",
+    "GIFT-01": r"received.*gift|gift (?:recipient|return)|return a gift",
+    "SPLIT-01": r"partial.*order|only (?:one|part).*arrived|separate parcel|part of my order",
+    "CASE-01": r"case timeline|reopen.*case|follow up.*case",
     "PWR-01": r"won'?t (?:turn on|charge)|not (?:charging|turning on)|won'?t power|dead|charging case",
     "BAT-01": r"battery|dies (?:fast|quickly)|runs? out of (?:juice|power)",
     "MIC-01": r"microphone|\bmic\b|hear me|hear my voice|muted",

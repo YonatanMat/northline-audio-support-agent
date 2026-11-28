@@ -74,6 +74,42 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(self.send("/api/approve",{"order_id":"NL-1042"})[0],400)
         self.assertEqual(self.send("/data/support.sqlite3")[0],404)
 
+    def test_guide_to_case_journey(self):
+        self.send("/api/state")
+        def chat(question):
+            status, result = self.send("/api/chat",{"question":question})
+            self.assertEqual(status,200)
+            return result
+        self.assertIn("Missing delivery",chat("Start guided troubleshooting")["choices"])
+        self.assertIn("1 of 2",chat("Missing delivery")["answer"])
+        self.assertIn("2 of 2",chat("Still happening")["answer"])
+        self.assertEqual(self.send("/api/state")[1]["turns"][-1]["guide"]["index"],1)
+        offer = chat("Still happening")
+        self.assertEqual(self.send("/api/state")[1]["tickets"],[])
+        chat(offer["choices"][0])
+        case = self.send("/api/state")[1]["tickets"][0]
+        self.assertIn("household",case["summary"])
+        for action in ("note","note","resolve","resolve","reopen"):
+            status,_ = self.send("/api/ticket",{"ticket_id":case["id"],"action":action,"note":"Checked the side door"})
+            self.assertEqual(status,200)
+        case = self.send("/api/state")[1]["tickets"][0]
+        self.assertEqual([e["kind"] for e in case["events"]],["Note","Resolved","Reopened"])
+        self.assertEqual(case["status"],"Open")
+        self.assertIn("side door",chat("Show history for " + case["id"])["answer"])
+        self.cookie = ""
+        self.assertFalse(self.send("/api/state")[1]["tickets"])
+        self.assertEqual(self.send("/api/ticket",{"ticket_id":case["id"],"action":"resolve"})[0],400)
+
+    def test_guide_success_and_handbook(self):
+        self.send("/api/state")
+        articles = self.send("/api/handbook")[1]
+        self.assertEqual(len({doc["id"] for doc in articles}),len(articles))
+        guide = self.send("/api/chat",{"question":"Walk me through microphone troubleshooting"})[1]
+        self.assertIn(guide["source"],[doc["id"] for doc in articles])
+        answer = self.send("/api/chat",{"question":"That fixed it"})[1]
+        self.assertNotIn("guide",answer)
+        self.assertFalse(self.send("/api/state")[1]["tickets"])
+
     def test_live_mode_is_session_scoped(self):
         self.send("/api/state")
         original = self.cookie

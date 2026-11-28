@@ -12,6 +12,7 @@ import webbrowser
 from urllib.request import ProxyHandler, build_opener
 
 import agent
+import knowledge
 import store
 
 ROOT = Path(__file__).resolve().parent
@@ -53,6 +54,8 @@ class Desk(BaseHTTPRequestHandler):
         if self.path in STATIC:
             file, mime = STATIC[self.path]
             return self.respond(200,(ROOT/"web"/file).read_bytes(),mime)
+        if self.path == "/api/handbook":
+            return self.respond(200,knowledge.chunks())
         if self.path != "/api/state":
             return self.respond(404,{"error":"Not found."})
         with closing(store.connect(self.server.database)) as db, db:
@@ -65,20 +68,21 @@ class Desk(BaseHTTPRequestHandler):
                 JOIN sessions s ON s.customer=o.customer WHERE s.id=? ORDER BY o.id""",(sid,))]
             state = {"mode":"OpenAI" if self.model_key(sid) else "Offline demo",
                      "server_live":bool(self.server.key), "turns":store.history(db,sid),
-                     "refunds":refunds, "orders":orders}
+                     "refunds":refunds, "orders":orders, "tickets":store.tickets(db,sid)}
         self.respond(200,state,cookie=sid)
 
     def do_POST(self):
         if not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
             return self.respond(403,{"error":"Open the desk in its local browser tab."})
-        if self.path not in ("/api/chat","/api/approve","/api/mode"):
+        if self.path not in ("/api/chat","/api/approve","/api/mode","/api/ticket"):
             return self.respond(404,{"error":"Not found."})
         try:
             length = int(self.headers.get("Content-Length","0"))
             if not 0 < length <= 16000 or self.headers.get_content_type() != "application/json":
                 raise ValueError("Expected a small JSON message.")
             data = json.loads(self.rfile.read(length))
-            field = {"/api/chat":"question", "/api/approve":"order_id", "/api/mode":"mode"}[self.path]
+            field = {"/api/chat":"question", "/api/approve":"order_id", "/api/mode":"mode",
+                     "/api/ticket":"ticket_id"}[self.path]
             value = data.get(field) if isinstance(data,dict) else None
             if not isinstance(value,str) or not 0 < len(value.strip()) <= 1600:
                 raise ValueError("Enter up to 1600 characters.")
@@ -102,6 +106,9 @@ class Desk(BaseHTTPRequestHandler):
                 db.execute("BEGIN IMMEDIATE")
                 if self.path == "/api/chat":
                     result = agent.run_turn(db,sid,value.strip(),self.model_key(sid))
+                elif self.path == "/api/ticket":
+                    store.update_ticket(db,sid,value,data.get("action"),data.get("note"))
+                    result = {"ok":True}
                 else:
                     result = store.approve(db,sid,value.strip())
             self.respond(200,result)

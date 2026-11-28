@@ -2,11 +2,13 @@
 
 The single-agent portfolio app is implemented locally. The terminal baseline remains available in chat.py. The main entry point is app.py. Offline demo mode uses a deterministic planner. Live mode enables OpenAI tool selection and embeddings with --live.
 
+Guided troubleshooting, searchable handbook articles and persistent case timelines are available from the browser in both chat modes.
+
 ## Verified
 
 - Python 3.12.10 and SQLite 3.49.1 on Windows, using standard-library dependencies.
-- Eighteen offline tests cover the baseline chatbot, memory, eligibility boundaries, approval, isolation, malformed requests, mocked model tool sequences, vector caching and the HTTP interface.
-- The expanded offline evaluation passed 27 scenarios. The top-ranked passage matched in 19/19 retrieval cases, the expected tool appeared in 27/27 cases, and 27/27 answers passed their factual-fragment checks.
+- Twenty offline tests cover the baseline chatbot, memory, eligibility boundaries, approval, isolation, malformed requests, mocked model tool sequences, vector caching and the HTTP interface.
+- The expanded offline evaluation passed 32 scenarios. The top-ranked passage matched in 24/24 retrieval cases, the expected tool appeared in 32/32 cases, and 32/32 answers passed their factual-fragment checks.
 - A separate real HTTP run verified session creation, the order list, refund preparation, explicit approval and persistence after reload in an isolated database.
 - JavaScript passed Node's syntax check. The automated browser preview did not produce a rendered page for inspection, so visual verification remains open.
 

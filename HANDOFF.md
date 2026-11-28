@@ -14,5 +14,7 @@ The learner asked to build the whole single-agent app first and go through it to
 - Python's standard HTTP server binds to loopback. The web UI uses the same origin. An opaque browser cookie selects the conversation, and the server assigns the seeded demo customer. Use a real identity system before considering additional customers or hosting.
 - The local database in data/ holds fictional records, turns, workflow state and cached embeddings. It is ignored by Git. Use a fresh database filename for a clean presentation. The --database flag preserves existing work.
 - agent.run_turn owns the bounded live loop. knowledge.search implements passage retrieval. store.eligibility and store.approve enforce the refund policy, including scope and date checks. Keep the handbook and deterministic policy aligned when editing the rule.
-- The desktop demo planner lives in demo.py. The handbook has 25 sections. The chat mode menu can enable live chat for one browser session; entered keys are held only in server memory.
+- The desktop demo planner lives in demo.py. The handbook has 31 sections. The chat mode menu can enable live chat for one browser session; entered keys are held only in server memory.
 - The offline demo and mocked API tests are deterministic. Evaluate actual model decisions separately with evaluate.py --live. The optional multi-agent architecture has not been introduced.
+
+Guided checks in guides.py store the current step alongside the chat turn. Ticket events are scoped to the owning session and replayed in store.tickets. Existing tickets begin open with an empty timeline. tests/test_web.py covers the complete guide-to-case workflow and session isolation.
