@@ -7,7 +7,8 @@ Guided troubleshooting, searchable handbook articles and persistent case timelin
 ## Verified
 
 - Python 3.12.10 and SQLite 3.49.1 on Windows, using standard-library dependencies.
-- Twenty offline tests cover the baseline chatbot, memory, eligibility boundaries, approval, isolation, malformed requests, mocked model tool sequences, vector caching and the HTTP interface.
+- Twenty-three offline tests cover the baseline chatbot, resolution memory and corrections, eligibility boundaries, approval, isolation, malformed requests, mocked model tool sequences, vector caching and the HTTP interface.
+- The three multi-turn resolution conversations passed all seven checks offline, up from zero on the previous implementation at ff7063f. This measures the specified journeys; live model quality requires a credentialed evaluation.
 - The expanded offline evaluation passed 32 scenarios. The top-ranked passage matched in 24/24 retrieval cases, the expected tool appeared in 32/32 cases, and 32/32 answers passed their factual-fragment checks.
 - A separate real HTTP run verified session creation, the order list, refund preparation, explicit approval and persistence after reload in an isolated database.
 - JavaScript passed Node's syntax check. The automated browser preview did not produce a rendered page for inspection, so visual verification remains open.

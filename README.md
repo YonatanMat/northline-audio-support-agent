@@ -26,6 +26,17 @@ The browser also offers live mode from the **Offline demo** menu above the conve
 
 ## Try a complete support case
 
+For a conversation that crosses troubleshooting and warranty review, select **Resolve an issue**. Try these messages in order.
+
+1. “My left earbud keeps cutting out. I tried pairing it again yesterday. Can I get a replacement?”
+2. “Actually, it's the Arc One.”
+3. “It happens on another phone too.”
+4. “Order NL-1042.”
+
+Expand **Current issue summary** to inspect the corrected product, reported checks and preferred outcome. The agent checks the matching order and warranty passage before offering review. Choose **Open the review ticket** to save the handoff in **My cases**. You can also change direction with “Actually I just want to troubleshoot. No replacement please.” **End this issue** clears the active summary; historical turns and tickets remain available.
+
+Run `python evaluate_resolution.py` for the multi-turn benchmark. It includes a product correction, a change of outcome and an unavailable order. Use `--live` with your API key to run the same conversations against the model.
+
 Open **Guided troubleshooting**, choose **Music cutting out**, and try the first check. Select **Still happening** to continue or **That fixed it** to finish. If all checks fail, select **Open a case with these checks**. The case carries the symptoms and completed checks into a local support ticket.
 
 Open **My cases** to add a follow-up, mark the issue resolved or reopen it. Ask “Show the history for TK-0001” using your actual case number to read the timeline in chat. **Browse handbook** searches the full text of all 31 topics without an API key. For a quick comparison, search “gift” to find advice for choosing a present and policies for a gift recipient.

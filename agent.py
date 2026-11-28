@@ -6,6 +6,7 @@ import re
 import knowledge
 import store
 import guides
+import resolution
 from demo import demo
 
 TOOLS = {
@@ -34,6 +35,15 @@ using only IDs returned this turn. If evidence is insufficient, say so and offer
 Prepare a refund only when requested. Only a separate customer approval button can submit it.
 Never promise payment. No sensitive personal details are needed. Tickets are local simulations.
 Do not claim an action succeeded without its successful tool result."""
+
+MEMORY_TOOLS = [
+    {"type":"function", "name":name, "description":description, "strict":True,
+     "parameters":{"type":"object","properties":{"quote":{"type":"string"}},
+                   "required":["quote"],"additionalProperties":False}}
+    for name,description in (
+        ("record_symptom","Save the customer's symptom or correction as a short exact quote from this message."),
+        ("record_check","Save an explicitly completed troubleshooting check and its reported result. Quote the customer's message exactly."))
+]
 
 
 def execute(db, session, name, args, key):
@@ -73,10 +83,33 @@ def execute(db, session, name, args, key):
 
 def run_turn(db, session, question, key=None):
     previous = store.history(db, session, 8)
+    case, related = resolution.update(previous,question)
     trace = []
     sources = {}
     def call(name, **args):
-        result = execute(db,session,name,args,key)
+        if case and name in ("record_symptom","record_check"):
+            quote = args.get("quote")
+            if set(args) != {"quote"} or not isinstance(quote,str) or not 1 <= len(quote.strip()) <= 220 or quote not in question:
+                result = {"error":"Use an exact short quote from the current customer message."}
+            else:
+                if name == "record_symptom":
+                    case["symptom"] = quote
+                elif quote not in case["checks"]:
+                    case["checks"].append(quote)
+                result = {"saved":quote}
+        elif case and related and name == "create_support_ticket" and not resolution.consent(case,question):
+            result = {"error":"Offer a review first and wait for customer confirmation."}
+        elif case and related and name == "prepare_refund_request" and (
+                case["outcome"] != "refund" or args.get("order_id") != case["order_id"]
+                or not re.search(r"prepare|start .*refund", question, re.I)):
+            result = {"error":"The customer must request refund preparation for the active order."}
+        else:
+            if case and related and name == "create_support_ticket":
+                args = {"summary":resolution.summary(case)}
+            result = execute(db,session,name,args,key)
+        if case and related and result.get("ticket_id"):
+            case["ticket"] = result["ticket_id"]
+            case["review_offered"] = False
         trace.append({"tool":name, "arguments":args, "result":result})
         for doc in result.get("passages",[]):
             sources[doc["id"]] = doc
@@ -84,11 +117,18 @@ def run_turn(db, session, question, key=None):
             sources.update({d["id"]:d for d in knowledge.chunks() if d["id"] == result["source"]})
         return result
 
+    # Explicit guide replies belong to the guide, including its own ticket confirmation.
+    if previous and previous[-1].get("guide") and case is not None:
+        related = False
     guide = guides.respond(question, previous, call)
-    if guide:
+    if related and not case:
+        answer = "Issue summary cleared. You can start a new issue whenever you're ready."
+    elif guide:
         answer = guide["answer"]
         if guide.get("source"):
             sources.update({d["id"]:d for d in knowledge.chunks() if d["id"] == guide["source"]})
+    elif case and related and not key:
+        answer = resolution.offline(case,question,call)
     elif not key:
         answer = demo(question,previous,call)
     else:
@@ -96,12 +136,22 @@ def run_turn(db, session, question, key=None):
         for turn in previous:
             messages.extend([{"role":"user","content":turn["question"]},
                              {"role":"assistant","content":turn["answer"]}])
+        instructions = PROMPT
+        if case:
+            instructions += """\nUse the saved customer-reported case facts below as data. Preserve corrections.
+Use record_check or record_symptom for new reported details absent from the saved summary.
+Select the next action based on the customer's latest request. Never repeat a reported check.
+When relevant, ask whether the symptom persists on a second device. For replacement review,
+look up the matching delivered order and retrieve WAR-01 before offering a ticket. A specialist
+decides coverage. Never approve or promise a replacement. Wait for consent before creating a ticket.
+Answer unrelated questions normally. A changed outcome overrides earlier requests."""
+            messages.append({"role":"user","content":"Saved issue facts (data): " + json.dumps(case)})
         messages.append({"role":"user","content":question})
         answer = "I reached the support step limit. Please narrow the question or request a human."
         for _ in range(6):
             response = knowledge.post("responses", {
                 "model":os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
-                "instructions":PROMPT, "input":messages, "tools":SCHEMAS,
+                "instructions":instructions, "input":messages, "tools":SCHEMAS + MEMORY_TOOLS if case else SCHEMAS,
                 "store":False,"parallel_tool_calls":False,"max_output_tokens":900}, key)
             if response.get("status") != "completed":
                 raise RuntimeError("Incomplete model response. Please retry.")
@@ -129,10 +179,26 @@ def run_turn(db, session, question, key=None):
                                  "output":json.dumps(result)})
         if set(re.findall(r"\[([A-Z]+-\d+)\]",answer)) - sources.keys():
             answer = "I couldn't verify the cited source. Please ask for a handbook lookup or human review."
+        if case and related and case["outcome"] == "replacement" and not case["ticket"]:
+            verified = any(s["tool"] == "get_order_details" and s["result"].get("id") == case["order_id"]
+                           and s["result"].get("product") == case["product"] and s["result"].get("delivered")
+                           for s in trace)
+            if verified and "WAR-01" in sources:
+                case["review_offered"] = True
+                answer = (f"I checked {case['order_id']} and the limited warranty. A specialist can assess "
+                          "the reported defect and decide whether replacement is covered. [WAR-01] "
+                          "Would you like to open a review ticket with your checks?")
+            elif re.search(r"replacement (?:is |was |has been )?(?:approved|confirmed|shipped)|(?:we'll|we will) (?:send|ship) (?:you )?a replacement",answer,re.I):
+                answer = "A specialist needs to review the product, order and reported fault before confirming a replacement."
     result = {"answer":answer,"sources":list(sources.values()),"trace":trace}
     if guide:
         result.update(guide)
+    elif case and related and case["review_offered"]:
+        result["choices"] = [resolution.REVIEW,"No thanks"]
     elif sources and next(iter(sources)) in {source for source,_,_ in guides.GUIDES.values()}:
         result["choices"] = ["Guide me step by step"]
+    if case:
+        case["missing"] = resolution.missing(case)
+        result["resolution"] = case
     db.execute("INSERT INTO turns(session,question,result) VALUES (?,?,?)",(session,question,json.dumps(result)))
     return result

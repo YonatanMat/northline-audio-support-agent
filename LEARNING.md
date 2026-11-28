@@ -1,5 +1,7 @@
 # Learn the agent by tracing one refund
 
+For the resolution workflow, follow one correction through resolution.update, agent.run_turn and the saved turn. The latest turn carries a structured snapshot, so short-term message history can roll over while the issue survives. In live mode the model sees this snapshot as customer-reported data, can save a quoted observation and selects its next tool. Python checks ownership and review consent. Compare the three journeys in evaluate_resolution.py to see how changing a single preference affects the next action.
+
 Start in offline mode and type **“I want a refund.”** Reply **“NL-1042.”** Before approving, expand **Tools used**. Read the first call’s arguments and result. Which part came from the customer, and which came from the shop? Keep that question in mind as you trace the live version.
 
 ## 1. A language model receives messages

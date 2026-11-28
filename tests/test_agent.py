@@ -54,6 +54,40 @@ class AgentTests(unittest.TestCase):
         self.assertIn("couldn't find",self.ask("Who won the lunar chess match?")["answer"])
         self.assertIn("TK-",self.ask("Yes")["answer"])
 
+    def test_resolution_outlives_context_window_and_clears_old_order(self):
+        self.ask("My left earbud keeps cutting out. I tried pairing again. I want a replacement.")
+        self.ask("It happens on another phone too. NL-1043")
+        for _ in range(9):
+            self.ask("Is Field Mini in stock?")
+        corrected = self.ask("Actually it's the Arc One.")["resolution"]
+        self.assertEqual(corrected["product"],"Arc One")
+        self.assertIsNone(corrected["order_id"])
+        self.assertIn("second device: issue persists",corrected["checks"])
+        self.assertFalse(store.history(self.db,"alex"))
+        self.assertNotIn("resolution",self.ask("End this issue"))
+        self.assertNotIn("resolution",self.ask("Hello"))
+
+    @patch("agent.knowledge.post")
+    def test_live_resolution_memory_and_unconfirmed_handoff(self,post):
+        self.ask("My left earbud keeps cutting out. I tried pairing again. I want a replacement.")
+        post.side_effect = [function("record_check",{"quote":"I tested a wired cable"}),
+                            function("create_support_ticket",{"summary":"replace approved"}),
+                            final("Which other device did you test?")]
+        result = self.ask("Actually it's the Arc One. I tested a wired cable.","test")
+        payload = post.call_args.args[1]
+        self.assertTrue(any("Saved issue facts" in str(msg) and "Arc One" in str(msg)
+                            for msg in payload["input"]))
+        self.assertIn("I tested a wired cable",result["resolution"]["checks"])
+        self.assertIn("error",result["trace"][-1]["result"])
+        self.assertEqual(store.tickets(self.db,"jamie"),[])
+
+    @patch("agent.knowledge.post")
+    def test_live_unsupported_replacement_promise(self,post):
+        post.return_value = final("Your replacement has been approved.")
+        result = self.ask("My left earbud keeps cutting out. Can I get a replacement?","test")
+        self.assertIn("specialist",result["answer"])
+        self.assertFalse(result["resolution"]["review_offered"])
+
     def test_budget_stock_and_two_part_question(self):
         answer = self.ask("What can I buy for $90?")["answer"]
         self.assertIn("Loop Buds",answer)

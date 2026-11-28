@@ -51,6 +51,26 @@ async function refresh() {
   byId("turns").replaceChildren();
   state.turns.forEach(renderTurn);
   const latest = state.turns.at(-1);
+  const panel = byId("resolution-summary");
+  panel.replaceChildren();
+  const issue = latest?.resolution;
+  if (issue) {
+    const facts = node("dl");
+    for (const [label,value] of Object.entries({
+      Product:issue.product, Order:issue.order_id, Symptom:issue.symptom,
+      "Checks tried":issue.checks.join("; "), Preference:issue.outcome,
+      "Still needed":issue.missing.join(", "), Ticket:issue.ticket
+    })) {
+      if (value) facts.append(node("dt",label),node("dd",value));
+    }
+    const end = node("button","End this issue");
+    end.onclick = () => submitQuestion("End this issue");
+    const summary = details("Current issue summary",facts);
+    summary.append(end);
+    panel.append(summary);
+  }
+  byId("resolution-start").textContent = issue ? "Resume issue" : "Resolve an issue";
+  byId("resolution-start").onclick = () => submitQuestion(issue ? "Resume my issue" : "Help resolve a product issue");
   byId("choices").replaceChildren();
   for (const choice of latest?.choices || []) {
     const button = node("button",choice);
