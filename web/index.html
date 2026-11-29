@@ -19,6 +19,8 @@
 <p>Live chat uses Claude with an Anthropic key or GPT with an OpenAI key. Your selected provider receives your messages, recent conversation and relevant support records and charges your API account.</p>
 <label for="api-key">Anthropic or OpenAI API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Paste one key or use your configured environment key">
 <p>Connecting sends a short test request. The server keeps the key in memory for this conversation.</p>
+<label for="claude-tier">Model for Anthropic keys</label>
+<select id="claude-tier"><option value="default">Configured default (normally Haiku)</option><option value="sonnet">Sonnet 5.5 · higher-cost option</option></select>
 <p id="mode-status" role="status" aria-live="polite"></p>
 <div class="choices"><button id="offline">Use offline chat</button><button id="live">Use live chat</button><button id="dismiss">Close</button></div></dialog>
 <dialog id="library" aria-labelledby="library-title"><h2 id="library-title">Support handbook</h2>

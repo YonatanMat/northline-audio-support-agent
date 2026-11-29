@@ -1,5 +1,7 @@
 # Handoff
 
+Shopping preferences and the most recent displayed ordering are stored in each turn under shopper. advisor.py powers both offline constraint checks and the match_products live tool. The optional Sonnet selection is scoped to the browser session and validated before replacing an existing connection. Re-run tests/test_advisor.py and tests/test_web.py when changing these flows.
+
 The resolution agent is implemented. Start with README's corrected-product conversation and evaluate_resolution.py. resolution.py tracks customer-reported facts and the offline next step. agent.py gives the live model the structured issue, quote-recording tools and existing lookup tools. A review ticket records the snapshot on confirmation. The simulated specialist reply workspace remains a separate future upgrade.
 
 The learner asked to build the whole single-agent app first and go through it together afterward. Use the code and LEARNING.md for those sessions. Keep README.md, STATUS.md and this handoff in sync when behavior changes.

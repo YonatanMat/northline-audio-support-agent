@@ -181,3 +181,15 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(status,502)
         self.assertIn("Anthropic HTTP 401",result["error"])
         self.assertFalse(self.server.session_keys)
+
+    @patch("claude.urlopen")
+    def test_model_upgrade_applies_to_probe_and_chat(self,transport):
+        def response():
+            return io.BytesIO(b'{"content":[{"type":"text","text":"OK"}],"stop_reason":"end_turn"}')
+        transport.side_effect = [response(),response(),response()]
+        self.send("/api/state")
+        self.assertEqual(self.send("/api/mode",{"mode":"live","key":"sk-ant-test-fixture"})[0],200)
+        self.assertEqual(self.send("/api/mode",{"mode":"live","claude_tier":"sonnet"})[0],200)
+        self.assertEqual(self.send("/api/chat",{"question":"Hello"})[0],200)
+        models = [json.loads(call.args[0].data)["model"] for call in transport.call_args_list]
+        self.assertEqual(models[-2:],["claude-sonnet-5-5"]*2)

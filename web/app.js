@@ -55,6 +55,7 @@ function renderTurn(turn) {
 async function refresh() {
   const state = await request("/api/state");
   byId("mode").textContent = state.mode;
+  byId("claude-tier").value = state.active_model === "claude-sonnet-5-5" ? "sonnet" : "default";
   liveProviders = state.live_providers || [];
   byId("settings").disabled = state.server_live;
   renderOrders(state.orders);
@@ -242,12 +243,12 @@ for (const mode of ["live","offline"]) {
   byId(mode).onclick = () => {
     const key = byId("api-key").value;
     perform(async () => {
-      const controls = ["live","offline","dismiss","api-key"].map(byId);
+      const controls = ["live","offline","dismiss","api-key","claude-tier"].map(byId);
       controls.forEach(el => { el.disabled = true; });
       byId("mode-status").textContent = mode === "live" ? "Checking live model access…" : "Switching to offline chat…";
       try {
         if (mode === "live" && !liveProviders.includes("Anthropic")) throw new Error("Restart the Northline server console and reopen the shortcut to enable the updated live chat.");
-        const result = await request("/api/mode", {mode, key:mode === "live" ? key : ""});
+        const result = await request("/api/mode", {mode, key:mode === "live" ? key : "",claude_tier:byId("claude-tier").value});
         if (mode === "live" && !result.verified_model) throw new Error("The older server is still running. Close its console and reopen the desktop shortcut.");
         await refresh();
         modeDialog.close();

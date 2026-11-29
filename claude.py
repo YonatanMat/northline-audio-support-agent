@@ -4,6 +4,8 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+SONNET = "claude-sonnet-5-5"
+
 
 def is_claude(key):
     return bool(key and key.startswith("sk-ant-"))
@@ -13,8 +15,8 @@ def model():
     return os.getenv("ANTHROPIC_MODEL") or "claude-haiku-4-5"
 
 
-def message(key, messages, instructions, schemas, max_tokens=900):
-    payload = {"model":model(), "max_tokens":max_tokens, "messages":messages}
+def message(key, messages, instructions, schemas, max_tokens=900, model_id=None):
+    payload = {"model":model_id or model(), "max_tokens":max_tokens, "messages":messages}
     if instructions:
         payload["system"] = instructions
     if schemas:

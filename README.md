@@ -45,6 +45,10 @@ After entering a key, press Enter or choose **Use live chat**. Wait for the conn
 
 ## Product conversations
 
+Try “I need earbuds for an eight-hour flight under $100,” then “Actually, make it under $25.” The shopper remembers the category and listening time, checks stock and explains the compromises if nothing fits. Ask “Compare the P20i and AirPods. How much extra would the Apple pair cost?” and refer to “the second one” in the next question. Use “Reset my preferences” to start fresh.
+
+In live mode Claude and OpenAI can translate free-form preferences into a structured catalog search. The app calculates the shortlist and gives the model the evidence to explain it. With an Anthropic key you can also select **Sonnet 5.5** in the chat mode dialog for more demanding conversations. This is an opt-in API cost increase over the standard Haiku 4.5 setup. Model access depends on your account. [Anthropic model details](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)
+
 The ordered catalog includes standard Apple AirPods 4, soundcore P20i, and three fictional Northline products used by the sample orders. Both live providers and the offline demo can read the same catalog. Manufacturer pages support the real specifications; shop USD prices and inventory are simulated. Finish options describe the model and do not imply stock in every color.
 
 Try “Compare AirPods and P20i for battery life” followed by “Which one lasts longer on a single charge?” Try “What colour are Loop Buds?” or ask for every product in catalog order and then in reverse. Expand a product citation to inspect its specifications and open the manufacturer page.

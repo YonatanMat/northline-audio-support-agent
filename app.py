@@ -22,8 +22,8 @@ STATIC = {"/":("index.html","text/html"), "/app.css":("app.css","text/css"),
 
 
 class Desk(BaseHTTPRequestHandler):
-    def model_key(self, sid):
-        return getattr(self.server, "session_keys", {}).get(sid) or self.server.key
+    def live_credentials(self, sid):
+        return getattr(self.server, "session_keys", {}).get(sid, (self.server.key,None))
 
     def respond(self, code, body, content_type="application/json", cookie=None):
         if content_type == "application/json":
@@ -67,8 +67,9 @@ class Desk(BaseHTTPRequestHandler):
             refunds = [dict(r) for r in db.execute("SELECT order_id,status FROM refunds WHERE session=?",(sid,))]
             orders = [dict(r) for r in db.execute("""SELECT o.id,o.product FROM orders o
                 JOIN sessions s ON s.customer=o.customer WHERE s.id=? ORDER BY o.id""",(sid,))]
-            key = self.model_key(sid)
+            key, model = self.live_credentials(sid)
             state = {"mode":"Anthropic" if claude.is_claude(key) else "OpenAI" if key else "Offline demo",
+                     "active_model":model,
                      "live_providers":["Anthropic","OpenAI"], "server_live":bool(self.server.key), "turns":store.history(db,sid),
                      "refunds":refunds, "orders":orders, "tickets":store.tickets(db,sid)}
         self.respond(200,state,cookie=sid)
@@ -98,15 +99,15 @@ class Desk(BaseHTTPRequestHandler):
                     if value == "offline":
                         self.server.session_keys.pop(sid,None)
                     elif value == "live":
-                        key = data.get("key") or os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")
+                        key = data.get("key") or self.live_credentials(sid)[0] or os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")
                         if not isinstance(key,str) or not key.strip():
                             raise ValueError("Enter an Anthropic or OpenAI API key.")
                         key = key.strip()
                         if not key.isascii() or not key.isprintable() or " " in key or "\\" in key or key.count("sk-") > 1:
                             raise ValueError("Paste one API key, without spaces, newlines or backslashes.")
                         if claude.is_claude(key):
-                            model = claude.model()
-                            claude.message(key,[{"role":"user","content":"Reply with OK."}],"",[],64)
+                            model = claude.SONNET if data.get("claude_tier") == "sonnet" else claude.model()
+                            claude.message(key,[{"role":"user","content":"Reply with OK."}],"",[],64,model_id=model)
                         else:
                             model = os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"
                             probe = knowledge.post("responses", {
@@ -116,14 +117,14 @@ class Desk(BaseHTTPRequestHandler):
                             }, key)
                             if probe.get("status") != "completed":
                                 raise RuntimeError("The chat model did not complete the connection check. Try again.")
-                        self.server.session_keys[sid] = key
+                        self.server.session_keys[sid] = (key,model)
                         return self.respond(200,{"ok":True,"verified_model":model})
                     else:
                         raise ValueError("Unknown chat mode.")
                     return self.respond(200,{"ok":True})
                 db.execute("BEGIN IMMEDIATE")
                 if self.path == "/api/chat":
-                    result = agent.run_turn(db,sid,value.strip(),self.model_key(sid))
+                    result = agent.run_turn(db,sid,value.strip(),*self.live_credentials(sid))
                 elif self.path == "/api/ticket":
                     store.update_ticket(db,sid,value,data.get("action"),data.get("note"))
                     result = {"ok":True}
