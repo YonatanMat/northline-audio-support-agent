@@ -58,9 +58,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live",action="store_true")
     args = parser.parse_args()
-    key = os.getenv("OPENAI_API_KEY") if args.live else None
+    key = (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")) if args.live else None
     if args.live and not key:
-        parser.error("--live requires OPENAI_API_KEY")
+        parser.error("--live requires ANTHROPIC_API_KEY or OPENAI_API_KEY")
     with closing(store.connect(":memory:")) as db, db:
         store.seed(db)
         passed = run(db,key)

@@ -14,15 +14,15 @@ Open PowerShell in this folder. On a fresh checkout with Python 3.12 installed, 
 
 Open **http://127.0.0.1:8765**. Offline demo mode uses local rules and handbook search. It works without an API account and covers the example journeys below. Stop the server with Ctrl+C.
 
-To run the **model-driven agent**, start it with the following command. It reads an existing OPENAI_API_KEY or prompts for it privately. Requests use your API quota. The selected conversation context, tool outputs and handbook excerpts may be sent to OpenAI. Use fictional data.
+To run the **model-driven agent**, start it with the following command. It reads ANTHROPIC_API_KEY first, then OPENAI_API_KEY, or prompts privately. Requests use your API quota. The selected conversation context, tool outputs and handbook excerpts may be sent to the selected provider. Use fictional data.
 
 ```powershell
 .\.venv\Scripts\python.exe app.py --live
 ```
 
-The default chat model is gpt-4.1-mini. OPENAI_MODEL can select another Responses API model supporting these function schemas. Semantic retrieval uses text-embedding-3-small. On first search the app embeds each handbook section and caches the vectors in SQLite. Later queries embed the question and any changed sections. [Function calling](https://developers.openai.com/api/docs/guides/function-calling/) · [Embeddings](https://developers.openai.com/api/docs/guides/embeddings/)
+For Anthropic keys, the app uses Claude Haiku 4.5 via the Messages API, with local handbook retrieval and the same support tools. Set ANTHROPIC_MODEL to override the default. Only the selected provider receives the chat. For OpenAI keys, the default model is gpt-4.1-mini. OPENAI_MODEL can select another Responses API model supporting these function schemas. Semantic retrieval uses text-embedding-3-small. On first search the app embeds each handbook section and caches the vectors in SQLite. Later queries embed the question and any changed sections. [Function calling](https://developers.openai.com/api/docs/guides/function-calling/) · [Embeddings](https://developers.openai.com/api/docs/guides/embeddings/)
 
-The browser also offers live mode from the **Offline demo** menu above the conversation. Choose **Use live chat** with your OpenAI API key or an existing server environment key. Switching back to offline clears an entered key from server memory.
+The browser also offers live mode from the **Offline demo** menu above the conversation. Choose **Use live chat** with one fresh Anthropic Console or OpenAI API key, or an existing server environment key. Switching back to offline clears an entered key from server memory.
 
 ## Try a complete support case
 
@@ -96,6 +96,6 @@ flowchart LR
 .\.venv\Scripts\python.exe evaluate.py
 ```
 
-The evaluation reports top-ranked document matches, tool selection and simple answer checks. For the same scenarios using the actual model, set OPENAI_API_KEY in your environment and run `python evaluate.py --live`. It creates an isolated in-memory database. Live scores can vary, and text-fragment checks can miss mistakes or reject valid paraphrases. Read actual tool traces alongside the scores.
+The evaluation reports top-ranked document matches, tool selection and simple answer checks. For the same scenarios using the actual model, set ANTHROPIC_API_KEY or OPENAI_API_KEY in your environment and run `python evaluate.py --live`. It creates an isolated in-memory database. Live scores can vary, and text-fragment checks can miss mistakes or reject valid paraphrases. Read actual tool traces alongside the scores.
 
 The server binds to loopback. The project uses synthetic data, a demo identity and simulated actions. The optional multi-agent extension is future work.

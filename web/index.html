@@ -15,8 +15,8 @@
 <form><label for="question">Message support</label><div class="input"><textarea id="question" maxlength="1600" rows="2" placeholder="Type your question…"></textarea><button id="send" type="submit" aria-label="Send message">↑</button></div><div class="foot"><span id="status" role="status"></span><small>Enter to send · Shift + Enter for a new line</small></div></form>
 </section></main>
 <dialog id="mode-dialog" aria-labelledby="mode-title"><h2 id="mode-title">Chat mode</h2>
-<p>Offline chat uses the local handbook. Live chat uses OpenAI for open-ended questions and follow-ups. Your messages, recent conversation and relevant support records are sent to OpenAI and use your API quota.</p>
-<label for="api-key">OpenAI API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Use your key or configured environment key">
+<p>Live chat uses Claude with an Anthropic key or GPT with an OpenAI key. Your selected provider receives your messages, recent conversation and relevant support records and charges your API account.</p>
+<label for="api-key">Anthropic or OpenAI API key</label><input id="api-key" type="password" autocomplete="off" placeholder="Paste one key or use your configured environment key">
 <p>Connecting sends a short test request. The server keeps the key in memory for this conversation.</p>
 <p id="mode-status" role="status" aria-live="polite"></p>
 <div class="choices"><button id="offline">Use offline chat</button><button id="live">Use live chat</button><button id="dismiss">Close</button></div></dialog>

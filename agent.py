@@ -6,6 +6,7 @@ import re
 import knowledge
 import store
 import guides
+import claude
 import resolution
 from demo import demo
 
@@ -64,7 +65,7 @@ def execute(db, session, name, args, key):
     if not value or len(value) > 1600:
         return {"error":"Tool argument is empty or too long."}
     if name == "search_handbook":
-        return {"passages": knowledge.search(db, value, key)}
+        return {"passages": knowledge.search(db, value, None if claude.is_claude(key) else key)}
     if name in ("get_order_details","check_order_status"):
         return store.order_details(db, session, value)
     if name == "check_refund_eligibility":
@@ -148,35 +149,53 @@ Answer unrelated questions normally. A changed outcome overrides earlier request
             messages.append({"role":"user","content":"Saved issue facts (data): " + json.dumps(case)})
         messages.append({"role":"user","content":question})
         answer = "I reached the support step limit. Please narrow the question or request a human."
+        schemas = SCHEMAS + MEMORY_TOOLS if case else SCHEMAS
         for _ in range(6):
-            response = knowledge.post("responses", {
-                "model":os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
-                "instructions":instructions, "input":messages, "tools":SCHEMAS + MEMORY_TOOLS if case else SCHEMAS,
-                "store":False,"parallel_tool_calls":False,"max_output_tokens":900}, key)
-            if response.get("status") != "completed":
-                raise RuntimeError("Incomplete model response. Please retry.")
-            output = response["output"]
-            calls = [item for item in output if item["type"] == "function_call"]
-            if not calls:
+            if claude.is_claude(key):
+                response = claude.message(key,messages,instructions,schemas)
+                blocks = response["content"]
+                calls = [(b["name"],b["id"],b["input"]) for b in blocks if b["type"] == "tool_use"]
+                parts = [b["text"] for b in blocks if b["type"] == "text"]
+                messages.append({"role":"assistant","content":blocks})
+            else:
+                response = knowledge.post("responses", {
+                    "model":os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
+                    "instructions":instructions, "input":messages, "tools":schemas,
+                    "store":False,"parallel_tool_calls":False,"max_output_tokens":900}, key)
+                if response.get("status") != "completed":
+                    raise RuntimeError("Incomplete model response. Please retry.")
+                output = response["output"]
+                calls = []
+                for item in output:
+                    if item["type"] == "function_call":
+                        try:
+                            args = json.loads(item["arguments"])
+                        except ValueError:
+                            args = None
+                        calls.append((item["name"],item["call_id"],args))
                 parts = [p.get("text") or p.get("refusal") for item in output if item["type"] == "message"
                          for p in item["content"] if p["type"] in ("output_text","refusal")]
+                if calls:
+                    messages.extend(output)
+            if not calls:
                 answer = "\n".join(filter(None,parts)) or "I couldn't determine an answer."
                 break
             if len(trace) + len(calls) > 5:
                 break
-            messages.extend(output)
-            for item in calls:
-                try:
-                    args = json.loads(item["arguments"])
-                except ValueError:
-                    args = None
+            tool_results = []
+            for name,call_id,args in calls:
                 if isinstance(args,dict):
-                    result = call(item["name"],**args)
+                    result = call(name,**args)
                 else:
                     result = {"error":"Expected a JSON object."}
-                    trace.append({"tool":item["name"],"arguments":{},"result":result})
-                messages.append({"type":"function_call_output","call_id":item["call_id"],
-                                 "output":json.dumps(result)})
+                    trace.append({"tool":name,"arguments":{},"result":result})
+                if claude.is_claude(key):
+                    tool_results.append({"type":"tool_result","tool_use_id":call_id,
+                                         "content":json.dumps(result),"is_error":"error" in result})
+                else:
+                    messages.append({"type":"function_call_output","call_id":call_id,"output":json.dumps(result)})
+            if tool_results:
+                messages.append({"role":"user","content":tool_results})
         if set(re.findall(r"\[([A-Z]+-\d+)\]",answer)) - sources.keys():
             answer = "I couldn't verify the cited source. Please ask for a handbook lookup or human review."
         if case and related and case["outcome"] == "replacement" and not case["ticket"]:

@@ -4,13 +4,13 @@ The resolution agent is implemented. Start with README's corrected-product conve
 
 The learner asked to build the whole single-agent app first and go through it together afterward. Use the code and LEARNING.md for those sessions. Keep README.md, STATUS.md and this handoff in sync when behavior changes.
 
-The browser live-mode switch verifies a small Responses API request before storing the session key. tests/test_web.py exercises activation through the first model reply and failed activation.
+The browser live-mode switch verifies a small Anthropic Messages or OpenAI Responses API request before storing the session key. tests/test_web.py exercises activation through the first model reply and failed activation.
 
 ## Resume
 
 1. Run the Windows setup or launch commands in README.md. Use the project's .venv Python, which was verified as Python 3.12.10. No pip installation is required.
 2. Start with app.py for the finished browser app. chat.py is the preserved single-turn Stage 1 baseline.
-3. Read STATUS.md for the exact level of verification. A browser walkthrough and credentialed OpenAI run are the remaining checks. Never ask the learner to paste a key into chat.
+3. Read STATUS.md for the exact level of verification. A browser walkthrough and credentialed Claude and OpenAI runs are the remaining checks. Never ask the learner to paste a key into chat.
 4. For a learning session, start with “I want a refund” followed by “NL-1042.” Use LEARNING.md to trace one turn from the UI to the tools and back.
 
 ## Implementation boundaries

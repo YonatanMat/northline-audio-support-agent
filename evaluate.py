@@ -5,6 +5,7 @@ import os
 import re
 
 import agent
+import claude
 import knowledge
 import store
 
@@ -56,7 +57,7 @@ def run(db, key=None):
         result = agent.run_turn(db,session,question,key)
         document = index < len(DOCUMENT_CASES)
         if document:
-            docs = knowledge.search(db,question,key)
+            docs = knowledge.search(db,question,None if claude.is_claude(key) else key)
             scores["Top-1 retrieval"].append(bool(docs and docs[0]["id"] == expected))
         tool = "search_handbook" if document else expected
         scores["Expected tool"].append(any(s["tool"] == tool for s in result["trace"]))
@@ -74,9 +75,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live",action="store_true")
     args = parser.parse_args()
-    key = os.getenv("OPENAI_API_KEY") if args.live else None
+    key = (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")) if args.live else None
     if args.live and not key:
-        parser.error("--live requires OPENAI_API_KEY")
+        parser.error("--live requires ANTHROPIC_API_KEY or OPENAI_API_KEY")
     with closing(store.connect(":memory:")) as db, db:
         store.seed(db)
         passed = run(db,key)

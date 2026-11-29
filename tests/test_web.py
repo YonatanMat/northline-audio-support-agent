@@ -142,3 +142,42 @@ class DeskTests(unittest.TestCase):
             self.assertNotIn("sensitive text",data["error"])
             self.assertFalse(self.server.session_keys)
             self.assertEqual(self.send("/api/state")[1]["mode"],"Offline demo")
+
+    @patch("knowledge.urlopen",side_effect=AssertionError("Unexpected OpenAI request"))
+    @patch("claude.urlopen")
+    def test_anthropic_connection_handbook_and_order(self, transport, openai):
+        def reply(reason, blocks):
+            return io.BytesIO(json.dumps({"stop_reason":reason,"content":blocks}).encode())
+        transport.side_effect = [
+            reply("end_turn",[{"type":"text","text":"OK"}]),
+            reply("tool_use",[
+                {"type":"tool_use","id":"a","name":"get_order_details","input":{"order_id":"NL-1042"}},
+                {"type":"tool_use","id":"b","name":"search_handbook","input":{"query":"limited warranty"}}]),
+            reply("end_turn",[{"type":"text","text":"The limited warranty covers defects. [WAR-01]"}])]
+        self.send("/api/state")
+        key = "sk-ant-test-fixture"
+        self.assertEqual(self.send("/api/mode",{"mode":"live","key":key})[0],200)
+        self.assertEqual(self.send("/api/state")[1]["mode"],"Anthropic")
+        status,result = self.send("/api/chat",{"question":"What warranty applies to NL-1042?"})
+        self.assertEqual(status,200)
+        self.assertIn("WAR-01",result["answer"])
+        self.assertEqual(len(result["trace"]),2)
+        for call in transport.call_args_list:
+            request = call.args[0]
+            self.assertEqual(request.full_url,"https://api.anthropic.com/v1/messages")
+            self.assertEqual(request.get_header("X-api-key"),key)
+        payload = json.loads(request.data)
+        self.assertIn("input_schema",payload["tools"][0])
+        blocks = payload["messages"][-1]["content"]
+        self.assertEqual([b["tool_use_id"] for b in blocks],["a","b"])
+        self.assertEqual(json.loads(blocks[0]["content"])["product"],"Arc One")
+        openai.assert_not_called()
+
+    @patch("claude.urlopen")
+    def test_anthropic_rejected_key_stays_offline(self, transport):
+        self.send("/api/state")
+        transport.side_effect = HTTPError("https://api.anthropic.com",401,"Unauthorized",{},None)
+        status,result = self.send("/api/mode",{"mode":"live","key":"sk-ant-test-fixture"})
+        self.assertEqual(status,502)
+        self.assertIn("Anthropic HTTP 401",result["error"])
+        self.assertFalse(self.server.session_keys)

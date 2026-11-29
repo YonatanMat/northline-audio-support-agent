@@ -1,6 +1,7 @@
 const byId = id => document.getElementById(id);
 const input = byId("question");
 let busy = false;
+let liveProviders = [];
 
 function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -46,6 +47,7 @@ function renderTurn(turn) {
 async function refresh() {
   const state = await request("/api/state");
   byId("mode").textContent = state.mode;
+  liveProviders = state.live_providers || [];
   byId("settings").disabled = state.server_live;
   renderOrders(state.orders);
   byId("turns").replaceChildren();
@@ -132,7 +134,7 @@ function submitQuestion(question) {
     await request("/api/chat",{question});
     if (input.value.trim() === question) input.value = "";
     await refresh();
-  }, byId("mode").textContent === "OpenAI" ? "Waiting for a live reply from OpenAI…" : "Working…");
+  }, byId("mode").textContent === "Offline demo" ? "Working…" : "Waiting for a reply from " + byId("mode").textContent + "…");
 }
 document.querySelector("form").onsubmit = event => {
   event.preventDefault();
@@ -234,8 +236,9 @@ for (const mode of ["live","offline"]) {
     perform(async () => {
       const controls = ["live","offline","dismiss","api-key"].map(byId);
       controls.forEach(el => { el.disabled = true; });
-      byId("mode-status").textContent = mode === "live" ? "Checking the chat model with OpenAI…" : "Switching to offline chat…";
+      byId("mode-status").textContent = mode === "live" ? "Checking live model access…" : "Switching to offline chat…";
       try {
+        if (mode === "live" && !liveProviders.includes("Anthropic")) throw new Error("Restart the Northline server console and reopen the shortcut to enable the updated live chat.");
         const result = await request("/api/mode", {mode, key:mode === "live" ? key : ""});
         if (mode === "live" && !result.verified_model) throw new Error("The older server is still running. Close its console and reopen the desktop shortcut.");
         await refresh();

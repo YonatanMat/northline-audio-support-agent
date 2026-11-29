@@ -12,6 +12,7 @@ import webbrowser
 from urllib.request import ProxyHandler, build_opener
 
 import agent
+import claude
 import knowledge
 import store
 
@@ -66,8 +67,9 @@ class Desk(BaseHTTPRequestHandler):
             refunds = [dict(r) for r in db.execute("SELECT order_id,status FROM refunds WHERE session=?",(sid,))]
             orders = [dict(r) for r in db.execute("""SELECT o.id,o.product FROM orders o
                 JOIN sessions s ON s.customer=o.customer WHERE s.id=? ORDER BY o.id""",(sid,))]
-            state = {"mode":"OpenAI" if self.model_key(sid) else "Offline demo",
-                     "server_live":bool(self.server.key), "turns":store.history(db,sid),
+            key = self.model_key(sid)
+            state = {"mode":"Anthropic" if claude.is_claude(key) else "OpenAI" if key else "Offline demo",
+                     "live_providers":["Anthropic","OpenAI"], "server_live":bool(self.server.key), "turns":store.history(db,sid),
                      "refunds":refunds, "orders":orders, "tickets":store.tickets(db,sid)}
         self.respond(200,state,cookie=sid)
 
@@ -96,18 +98,24 @@ class Desk(BaseHTTPRequestHandler):
                     if value == "offline":
                         self.server.session_keys.pop(sid,None)
                     elif value == "live":
-                        key = data.get("key") or os.getenv("OPENAI_API_KEY")
-                        if not isinstance(key,str) or not key.strip() or not key.strip().isascii() or not key.strip().isprintable():
-                            raise ValueError("Enter your OpenAI API key.")
+                        key = data.get("key") or os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")
+                        if not isinstance(key,str) or not key.strip():
+                            raise ValueError("Enter an Anthropic or OpenAI API key.")
                         key = key.strip()
-                        model = os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"
-                        probe = knowledge.post("responses", {
-                            "model":model, "input":"Reply with OK.", "store":False,
-                            "tools":agent.SCHEMAS, "parallel_tool_calls":False,
-                            "tool_choice":"none", "max_output_tokens":64,
-                        }, key)
-                        if probe.get("status") != "completed":
-                            raise RuntimeError("The chat model did not complete the connection check. Try again.")
+                        if not key.isascii() or not key.isprintable() or " " in key or "\\" in key or key.count("sk-") > 1:
+                            raise ValueError("Paste one API key, without spaces, newlines or backslashes.")
+                        if claude.is_claude(key):
+                            model = claude.model()
+                            claude.message(key,[{"role":"user","content":"Reply with OK."}],"",[],64)
+                        else:
+                            model = os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"
+                            probe = knowledge.post("responses", {
+                                "model":model, "input":"Reply with OK.", "store":False,
+                                "tools":agent.SCHEMAS, "parallel_tool_calls":False,
+                                "tool_choice":"none", "max_output_tokens":64,
+                            }, key)
+                            if probe.get("status") != "completed":
+                                raise RuntimeError("The chat model did not complete the connection check. Try again.")
                         self.server.session_keys[sid] = key
                         return self.respond(200,{"ok":True,"verified_model":model})
                     else:
@@ -134,14 +142,14 @@ class Desk(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live",action="store_true",help="Use OpenAI for reasoning and embeddings")
+    parser.add_argument("--live",action="store_true",help="Use Anthropic or OpenAI for live chat")
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--open-browser", action="store_true", help="Open the desk in your default browser")
     parser.add_argument("--database",default=str(ROOT/"data"/"support.sqlite3"))
     args = parser.parse_args()
     key = None
     if args.live:
-        key = (os.getenv("OPENAI_API_KEY") or getpass("OpenAI API key (hidden): ")).strip()
+        key = (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY") or getpass("Anthropic or OpenAI API key (hidden): ")).strip()
         if not key:
             parser.error("Live mode requires an API key.")
     store.initialize(args.database)
