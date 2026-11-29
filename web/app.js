@@ -30,7 +30,15 @@ function renderTurn(turn) {
   const answer = node("div", undefined, "message assistant");
   answer.append(node("b","Northline Support"), document.createTextNode(turn.answer));
   for (const doc of turn.sources) {
-    answer.append(details(doc.id + " · " + doc.title, node("p",doc.text)));
+    const passage = node("p",doc.text);
+    if (doc.url && doc.url.startsWith("https://")) {
+      const link = node("a","Manufacturer specifications");
+      link.href = doc.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      passage.append(" ",link);
+    }
+    answer.append(details(doc.id + " · " + doc.title, passage));
   }
   if (turn.trace.length) {
     const log = node("ol");

@@ -1,6 +1,7 @@
 """SQLite records for a local, fictional support desk."""
 import json
 import sqlite3
+import catalog
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -44,7 +45,7 @@ def seed(db):
     db.executescript(SCHEMA)
     db.executemany("INSERT OR IGNORE INTO customers VALUES (?,?)", [(1,"Jamie"),(2,"Alex")])
     db.executemany("INSERT OR IGNORE INTO products VALUES (?,?)",
-                   [("Arc One",18),("Field Mini",0),("Loop Buds",7)])
+                   [(p["name"],p["initial_stock"]) for p in catalog.ITEMS])
     recent = (date.today() - timedelta(days=14)).isoformat()
     older = (date.today() - timedelta(days=45)).isoformat()
     db.executemany("INSERT OR IGNORE INTO orders VALUES (?,?,?,?,?)", [

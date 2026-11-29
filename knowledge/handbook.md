@@ -13,7 +13,7 @@ New Northline headphones and speakers carry a one-year limited warranty for manu
 For one-sided sound, center the device's audio balance and try a second audio source. For Bluetooth pairing issues, charge the device, forget the old connection in Bluetooth settings, and pair again. If the issue continues, request a warranty review.
 
 ## CAT-01 | Product catalog
-Arc One wireless headphones cost $129 and support Bluetooth and wired listening. Field Mini is a $79 portable Bluetooth speaker. Loop Buds are $89 wireless earbuds. For current inventory, check product availability.
+Use the product catalog for the full ordered selection, colors, feature comparisons and demo prices. It includes Apple AirPods 4 (standard), soundcore P20i and the shop's fictional Arc One, Field Mini and Loop Buds. Stock counts and prices are simulated.
 
 ## FAQ-01 | Receipts and invoices
 Order confirmations include a digital receipt. If a receipt is missing, check the email spam folder. A support specialist can review a request for a replacement invoice.
@@ -73,7 +73,7 @@ Inventory shows units available now. An out-of-stock product has no confirmed re
 Pack the item and its included accessories securely. Keep proof of shipment. Wait for the return instructions before mailing anything so the parcel can be matched to the approved request.
 
 ## WATER-01 | Water exposure
-Keep the product dry. Northline does not publish a water-resistance rating in this catalog. If the device gets wet, disconnect power and let it dry fully before trying to charge it. Contact support if it stops working.
+Water resistance depends on the exact model and can differ between earbuds and their case. Check the product catalog for a documented rating. If the device gets wet, disconnect power and let it dry fully before trying to charge it. Contact support if it stops working.
 
 ## SET-01 | First-time setup
 Charge your new audio device before pairing. Open Bluetooth settings on the phone or computer, select the device and choose it as the playback output. Play a familiar track at low volume to check both channels.

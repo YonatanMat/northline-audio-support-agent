@@ -22,3 +22,5 @@ The browser live-mode switch verifies a small Anthropic Messages or OpenAI Respo
 - The offline demo and mocked API tests are deterministic. Evaluate actual model decisions separately with evaluate.py --live. The optional multi-agent architecture has not been introduced.
 
 Guided checks in guides.py store the current step alongside the chat turn. Ticket events are scoped to the owning session and replayed in store.tickets. Existing tickets begin open with an empty timeline. tests/test_web.py covers the complete guide-to-case workflow and session isolation.
+
+The ordered product records live in catalog.py. Update manufacturer URLs and variant-specific facts there. list_products exposes the records to both providers, and demo.shopping uses the same tool. SQLite seeds missing inventory rows on startup and preserves existing orders and stock.

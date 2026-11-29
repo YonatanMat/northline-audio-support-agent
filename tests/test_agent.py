@@ -97,6 +97,32 @@ class AgentTests(unittest.TestCase):
         self.assertIn("$129",answer)
         self.assertIn("18 units",answer)
 
+    def test_catalog_forward_and_reverse_and_house_colors(self):
+        result = self.ask("Tell me about all of your products in order and then from the last one back to the start again, so two times for each")
+        products = result["trace"][0]["result"]["products"]
+        names = [p["name"] for p in products]
+        lines = [line.split(" — ")[0] for line in result["answer"].splitlines() if " — " in line]
+        self.assertEqual(lines,names + names[::-1])
+        self.assertIn("Chalk White",self.ask("What colour is the Loop Buds?")["answer"])
+
+    def test_comparison_and_contextual_followup(self):
+        result = self.ask("Compare AirPods and soundcore P20i for battery life.")
+        for fact in ("5 hours","10 hours","30 hours"):
+            self.assertIn(fact,result["answer"])
+        followup = self.ask("Which one lasts longer on a single charge?")
+        self.assertIn("soundcore P20i",followup["answer"])
+        self.assertNotIn("Arc One",followup["answer"])
+        self.assertIn("Navy Blue",self.ask("What colors does the P20i come in?")["answer"])
+        self.assertIn("IPX5",self.ask("What about water resistance?")["answer"])
+
+    @patch("agent.knowledge.post")
+    def test_live_catalog_and_manufacturer_citation(self,post):
+        post.side_effect = [function("list_products",{}), final("P20i has 22 EQ presets. [GEAR-02]")]
+        result = self.ask("Can I change the sound on P20i?","test")
+        self.assertIn("22 EQ presets",result["answer"])
+        source = next(s for s in result["sources"] if s["id"] == "GEAR-02")
+        self.assertTrue(source["url"].startswith("https://www.soundcore.com/"))
+
     def test_returns_conversation_and_information_only(self):
         self.assertIn("order number",self.ask("My earbuds stopped working and I want my money back.")["answer"])
         self.assertIn("pending",str(self.ask("1042")["trace"][-1]["result"]))

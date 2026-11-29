@@ -37,6 +37,9 @@ DOCUMENT_CASES = [
     ("Can I swap it for a different model?", "EXC-01", "availability"),
 ]
 TOOL_CASES = [
+    ("What colour is the Loop Buds?", "list_products", "chalk white"),
+    ("Compare the battery life of AirPods 4 and P20i.", "list_products", "10 hours"),
+    ("How much do AirPods 4 weigh?", "list_products", "4.3"),
     ("Track NL-1043", "check_order_status", "transit"),
     ("Is Field Mini in stock?", "check_product_availability", "0|out of stock|unavailable"),
     ("Please get me a human", "create_support_ticket", "TK-"),

@@ -43,6 +43,12 @@ Open **My cases** to add a follow-up, mark the issue resolved or reopen it. Ask 
 
 After entering a key, press Enter or choose **Use live chat**. Wait for the connection check and send a question when the connected model name appears. If the check fails, the dialog shows the reason. After updating the app, close the running server console before reopening the shortcut.
 
+## Product conversations
+
+The ordered catalog includes standard Apple AirPods 4, soundcore P20i, and three fictional Northline products used by the sample orders. Both live providers and the offline demo can read the same catalog. Manufacturer pages support the real specifications; shop USD prices and inventory are simulated. Finish options describe the model and do not imply stock in every color.
+
+Try “Compare AirPods and P20i for battery life” followed by “Which one lasts longer on a single charge?” Try “What colour are Loop Buds?” or ask for every product in catalog order and then in reverse. Expand a product citation to inspect its specifications and open the manufacturer page.
+
 ## Demo walkthrough
 
 | Try this | What to inspect |

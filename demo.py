@@ -1,5 +1,6 @@
 """Conversational support for the desktop demo, using the same tools as the live agent."""
 import re
+import catalog
 
 PRODUCTS = {
     "Arc One": r"arc(?: one| 1)?|over[- ]?ear(?:s)?|headphones?",
@@ -13,7 +14,7 @@ HELP = ("I can track a delivery, check a return, compare gear by price, or troub
 
 
 def products(text):
-    return [name for name, pattern in PRODUCTS.items() if re.search(r"\b(?:" + pattern + r")\b", text, re.I)]
+    return catalog.named(text) or [name for name, pattern in PRODUCTS.items() if re.search(r"\b(?:" + pattern + r")\b", text, re.I)]
 
 
 def order_id(text):
@@ -38,42 +39,56 @@ def ticket(summary, call):
 
 
 def shopping(q, names, call):
-    inventory = bool(re.search(r"stock|availability|available|buy today|left", q))
-    budget = re.search(r"(under|less than|below|up to|budget(?: of)?|at most|for)\s*\$?\s*(\d+(?:\.\d+)?)", q)
-    pricing = bool(budget or re.search(r"price|cost|how much|cheapest|cheaper|least expensive|afford", q))
-    if pricing or names:
-        docs = call("search_handbook", query="catalog prices")["passages"]
-        catalog = next((d for d in docs if d["id"] == "CAT-01"), None)
-        if not catalog:
-            return "I couldn't verify the catalog prices."
-        options = []
-        for sentence in catalog["text"].split(". "):
-            price = re.search(r"\$(\d+)", sentence)
-            models = products(sentence)
-            if price and models and (not names or models[0] in names):
-                options.append((int(price[1]), models[0], sentence.rstrip(".")))
-        options.sort()
-        if budget:
-            limit = float(budget[2])
-            strict = budget[1] in {"under","below","less than"}
-            options = [item for item in options if item[0] < limit or (not strict and item[0] == limit)]
-            if not options:
-                return "No matching model meets that budget in the current catalog. [CAT-01]"
-        if not options:
-            return "Which model interests you: Arc One, Loop Buds or Field Mini?"
-        lines = []
-        for _, name, sentence in options:
-            line = sentence + ". [CAT-01]"
-            if inventory or budget or "cheapest" in q:
-                stock = call("check_product_availability",product=name)["stock"]
-                line += f" {stock} units available." if stock else " Out of stock (0 available)."
-            lines.append(line)
-        if not pricing and not inventory and len(options) > 1:
-            lines.append(handbook("Choosing headphones earbuds speaker gift",call))
-        return "\n".join(lines)
-    if inventory:
-        return "Which product would you like me to check: Arc One, Field Mini or Loop Buds?"
-    return handbook(q,call)
+    items = call("list_products")["products"]
+    if names:
+        items = [p for p in items if p["name"] in names]
+    elif re.search(r"ear\s?buds?",q):
+        items = [p for p in items if p["kind"] == "earbuds"]
+    budget = re.search(r"(under|below|less than|up to|budget(?: of)?|at most|for)\s*\$?\s*(\d+(?:\.\d+)?)",q)
+    if budget:
+        limit = float(budget[2])
+        strict = budget[1] in ("under","below","less than")
+        items = sorted((p for p in items if p["price"] < limit or (p["price"] == limit and not strict)),key=lambda p:p["price"])
+        if not items:
+            return "None of the matching products fits that budget."
+    fields = [k for k,pattern in catalog.FIELD_PATTERNS.items() if re.search(pattern,q)]
+    if "battery" in fields and "charging" in fields and "single charge" in q and "charging" not in q:
+        fields.remove("charging")
+    inventory = bool(budget or re.search(r"stock|available|availability",q))
+    price = bool(budget or re.search(r"price|cost|how much|cheap",q))
+    if re.search(r"best|recommend|which.*(?:longer|longest|better)|cheapest",q) and len(items)>1:
+        if re.search(r"battery|flight|longer|longest|single charge",q):
+            pick = max(items,key=lambda p:p["hours"])
+            return f"For the longest listening time between charges, I'd pick {pick['name']}. {pick['battery']} [{pick['id']}]"
+        if re.search(r"iphone|spatial|open.fit",q):
+            apple = next((p for p in items if p["id"] == "GEAR-01"),None)
+            if apple:
+                return f"For an iPhone and an open fit, I'd choose {apple['name']}. {apple['sound']} [{apple['id']}]"
+        if re.search(r"bass|\beq\b",q):
+            tuned = next((p for p in items if "presets" in p["sound"]),None)
+            if tuned:
+                return f"I'd try {tuned['name']} for adjustable bass. {tuned['sound']} [{tuned['id']}]"
+        if re.search(r"budget|cheap|value",q):
+            pick = min(items,key=lambda p:p["price"])
+            return f"I'd start with {pick['name']} at \u0024{pick['price']:g} in the demo shop. {pick['sound']} [{pick['id']}]"
+        return "\n".join(f"{p['name']} — {p['fit']} {p['sound']} [{p['id']}]" for p in items) + "\nWhat matters most to you: fit, budget, or time between charges?"
+    lines = []
+    for p in items:
+        facts = [p.get(k,f"The catalog doesn't specify {k} for this model.") for k in fields]
+        if price:
+            facts.append(f"\u0024{p['price']:g} in the demo shop.")
+        if inventory:
+            count = call("check_product_availability",product=p["name"])["stock"]
+            facts.append(f"{count} units available." if count else "Out of stock (0 available).")
+        if not facts:
+            facts = [p["fit"],p["sound"],p["battery"]]
+        lines.append(f"{p['name']} — {' '.join(facts)} [{p['id']}]")
+    if re.search(r"reverse|backwards?|last.*(?:first|start)|descending",q):
+        if re.search(r"then|again|twice|two times|forward",q):
+            return "Catalog order\n" + "\n".join(lines) + "\n\nReverse order\n" + "\n".join(reversed(lines))
+        lines.reverse()
+    return "\n".join(lines)
+
 
 
 def reply(question, previous, call):
@@ -175,8 +190,25 @@ def reply(question, previous, call):
         if result["request_status"] == "submitted":
             return f"The simulated refund request for {oid} has already been submitted."
         return f"{oid} qualifies under the returns policy [RET-01]. Review and approve the prepared request below."
-    if re.search(r"stock|availab|recommend|compar|difference|cheaper|cheapest|under \$?|budget|(?:up to|for|below|at most|less than) \$?\d|price|cost|how much|which (?:one|model)|what do you sell",q) or (names and (re.match(r"(?:what|how) about",q) or re.fullmatch(PRODUCTS[names[0]],q))):
-        return shopping(q,names,call)
+    explicit = catalog.named(q)
+    if re.search(r"air\s?pods\s+(?:pro|max|[1235])\b|air\s?pods 4 with (?:anc|active noise)",q):
+        return "We carry the standard Apple AirPods 4. Which feature would you like to compare on that model?"
+    all_items = re.search(r"\bcatalog\b|(?:all|every|list|your|our) (?:of (?:your |the )?)?(?:items?|products?|models?)|what do you (?:sell|carry)",q)
+    spec = any(re.search(pattern,q) for pattern in catalog.FIELD_PATTERNS.values())
+    buying = re.search(r"stock|availab|recommend|compar|difference|\bbest\b|cheap|under \$?|budget|(?:up to|for|below|at most|less than) \$?\d|price|cost|how much|which (?:one|model)",q)
+    if re.search(r"how about|what about|tell me about|tell me more",q) and explicit:
+        buying = True
+    prior_names = catalog.named(prior_question)
+    if not prior_names and previous and any(step["tool"] == "list_products" for step in last.get("trace",[])):
+        prior_names = catalog.named(prior_answer)
+    if "What matters most to you" in prior_answer and re.search(r"battery|hours|flight|fit|iphone|bass|budget|cheap|value|eq",q):
+        return shopping("recommend " + q,explicit or prior_names,call)
+    if not explicit and not all_items and prior_names and (spec or re.search(r"\bit\b|\bthey\b|\bthem\b|\bthose\b|\btheir\b|which one|what about|how about",q)):
+        names = prior_names
+    else:
+        names = explicit
+    if all_items or buying or (spec and names) or (explicit and len(q.split()) <= 4):
+        return shopping(q,[] if all_items else names,call)
     if re.search(r"track|where.*(?:order|package|parcel)|order status|when.*(?:my|arrive)|order details|my order$",q) or (oid and order_id(question) and len(q.split()) <= 3):
         if not oid:
             return "What is your order number? I'll look up its delivery status."

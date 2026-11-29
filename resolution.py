@@ -40,8 +40,7 @@ def update(previous, question):
     if case["ticket"] and not start:
         return case, False
 
-    explicit_models = [name for name in ("Arc One","Field Mini","Loop Buds") if name.lower() in q]
-    models = explicit_models or products(q)
+    models = products(q)
     oid = order_id(q)
     # Questions about other items, deliveries or policies are independent of corrections.
     if not start and old and re.search(r"\bin stock\b|how much|^track\b|what is (?:the|your) .*policy",q):
@@ -140,7 +139,7 @@ def offline(case, question, call):
         case["waiting"] = "symptom"
         return "What is going wrong, which product is involved, and what have you tried so far?"
     if not case["product"]:
-        return "Which product is affected: Arc One, Loop Buds or Field Mini?"
+        return "Which product is affected? Tell me the model name so I can check the right item."
     second = next((c for c in case["checks"] if c.startswith("second device:")),None)
     if case["outcome"] != "refund" and case["symptom"] != "charging failure" and (
             not second or second.endswith("result unknown")):
